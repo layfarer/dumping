@@ -47,7 +47,6 @@ docker compose up -d db
 
 ```bash
 cp .env.example .env
-set -a && source .env && set +a
 cargo run -p backend
 ```
 
@@ -84,7 +83,8 @@ Open <http://127.0.0.1:8080>.
 │   ├── Trunk.toml
 │   ├── style.css
 │   └── src/
-│       └── main.rs
+│       ├── main.rs
+│       └── lib.rs
 ├── compose.yaml
 └── Cargo.toml
 ```
