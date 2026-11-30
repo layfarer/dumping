@@ -135,7 +135,7 @@ sudo docker login -u "$HUB_USER" --password-stdin < "$HOME/.dockerhub_token"
 cd "$HOME/$PROJECT_NAME"
 
 echo "==> Building compute-unit"
-sudo docker build --platform linux/amd64 -f Dockerfile.x86 \
+sudo DOCKER_BUILDKIT=1 docker build --platform linux/amd64 -f Dockerfile \
   -t "$HUB_USER/compute-unit:$TAG" -t "$HUB_USER/compute-unit:latest" .
 
 echo "==> Building redis-cache"
