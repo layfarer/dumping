@@ -23,10 +23,13 @@ fn main() {
 
             let mut tokenizer = Tokenizer {
                 iter: file_content.chars(),
+                current_char: None,
                 errors: false,
             };
 
-            tokenizer.tokenize();
+            for _item in &mut tokenizer {
+                continue;
+            }
             if tokenizer.errors {
                 process::exit(1);
             }
