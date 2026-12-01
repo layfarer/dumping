@@ -1,8 +1,11 @@
-mod tokenizer;
+mod lexer;
 
 use std::{env, fs, process};
 
-use crate::tokenizer::Tokenizer;
+use crate::lexer::{
+    token::{SINGLE_CHARACTER_LEXEMES, build_lexemes_map},
+    tokenizer::Tokenizer,
+};
 
 fn main() {
     let args: Vec<_> = env::args().collect();
@@ -22,9 +25,10 @@ fn main() {
             });
 
             let mut tokenizer = Tokenizer {
-                iter: file_content.chars(),
-                current_char: None,
+                iter: file_content.chars().peekable(),
+                current_character: None,
                 errors: false,
+                sc_lexemes: build_lexemes_map(SINGLE_CHARACTER_LEXEMES),
             };
 
             for _item in &mut tokenizer {
