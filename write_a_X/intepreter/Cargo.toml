@@ -1,5 +1,5 @@
 [package]
-name = "build_your_own_intepreter"
+name = "intepreter"
 version = "0.1.0"
 edition = "2024"
 
