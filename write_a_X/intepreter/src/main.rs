@@ -1,25 +1,8 @@
 mod tokenizer;
 
-use std::env;
-use std::fs;
-use std::str::Chars;
+use std::{env, fs, process};
 
-fn tokenize(chars: Chars) {
-    chars.for_each(|c| match c {
-        '+' => println!("("),
-        '-' => println!("("),
-        '*' => println!("("),
-        '/' => println!("("),
-        ';' => println!("("),
-        ',' => println!("("),
-        '.' => println!("("),
-        '(' => println!("("),
-        ')' => println!(")"),
-        '{' => println!("{{"),
-        '}' => println!("}}"),
-        other => println!("Other: {other}"),
-    });
-}
+use crate::tokenizer::Tokenizer;
 
 fn main() {
     let args: Vec<_> = env::args().collect();
@@ -38,7 +21,16 @@ fn main() {
                 String::new()
             });
 
-            tokenize(file_content.chars());
+            let mut tokenizer = Tokenizer {
+                iter: file_content.chars(),
+                errors: false,
+            };
+
+            tokenizer.tokenize();
+            if tokenizer.errors {
+                process::exit(1);
+            }
+
             println!("EOF null");
         }
         _ => eprintln!("Unknown command: {command}"),
