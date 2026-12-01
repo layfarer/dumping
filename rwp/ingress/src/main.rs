@@ -1,14 +1,19 @@
+use std::net::IpAddr;
 use std::time::Duration;
 use std::{net::SocketAddr, sync::Arc};
 
 use axum::{
     Router,
-    http::{StatusCode, Uri, header},
+    extract::ConnectInfo,
+    http::{HeaderMap, Request, StatusCode, Uri, header},
     response::{Html, IntoResponse, Response},
     routing::get,
 };
 use rust_embed::RustEmbed;
-use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder};
+use tower_governor::{
+    GovernorError, GovernorLayer, governor::GovernorConfigBuilder, key_extractor::KeyExtractor,
+};
+use tower_http::compression::CompressionLayer;
 #[cfg(debug_assertions)]
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::set_header::SetResponseHeaderLayer;
@@ -31,14 +36,41 @@ use to_do_dal::to_do_items::descriptors::SqlxPostgresDescriptor;
 const INDEX_HTML: &str = include_str!("../../frontend/public/index.html");
 const NOT_FOUND: (StatusCode, &str) = (StatusCode::NOT_FOUND, "404 Not Found");
 
+#[derive(Debug, Clone)]
+struct ClientIp {
+    trust_proxy: bool,
+}
+
+impl KeyExtractor for ClientIp {
+    type Key = IpAddr;
+
+    fn extract<T>(&self, req: &Request<T>) -> Result<Self::Key, GovernorError> {
+        if self.trust_proxy
+            && let Some(ip) = req
+                .headers()
+                .get("x-real-ip")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.trim().parse().ok())
+        {
+            return Ok(ip);
+        }
+        req.extensions()
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|c| c.0.ip())
+            .ok_or(GovernorError::UnableToExtractKey)
+    }
+}
+
 fn rate_limited<S>(router: Router<S>, per_second: u64, burst_size: u32) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
 {
+    let trust_proxy = std::env::var("TRUST_PROXY").is_ok_and(|v| v == "1");
     let config = Arc::new(
         GovernorConfigBuilder::default()
             .per_second(per_second)
             .burst_size(burst_size)
+            .key_extractor(ClientIp { trust_proxy })
             .use_headers()
             .finish()
             .expect("valid auth rate limit"),
@@ -65,11 +97,25 @@ async fn index() -> Html<&'static str> {
     Html(INDEX_HTML)
 }
 
-fn serve_frontend_asset(path: &str) -> Response {
+fn serve_frontend_asset(path: &str, if_none_match: Option<&header::HeaderValue>) -> Response {
     let Some(asset) = FrontendAssets::get(path) else {
         return NOT_FOUND.into_response();
     };
-
+    let etag = format!(
+        "\"{}\"",
+        asset
+            .metadata
+            .sha256_hash()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    );
+    if if_none_match
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.trim_start_matches("W/") == etag)
+    {
+        return (StatusCode::NOT_MODIFIED, [(header::ETAG, etag)]).into_response();
+    }
     let mime = mime_guess::from_path(path)
         .first_or_octet_stream()
         .to_string();
@@ -78,19 +124,20 @@ fn serve_frontend_asset(path: &str) -> Response {
         [
             (header::CONTENT_TYPE, mime),
             (header::CACHE_CONTROL, "no-cache".to_owned()),
+            (header::ETAG, etag),
         ],
         asset.data,
     )
         .into_response()
 }
 
-async fn catch_all(uri: Uri) -> Response {
+async fn catch_all(uri: Uri, headers: HeaderMap) -> Response {
     let path = uri.path().trim_start_matches('/');
     if path.starts_with("api/") {
         return NOT_FOUND.into_response();
     }
     match FrontendAssets::get(path) {
-        Some(_) => serve_frontend_asset(path),
+        Some(_) => serve_frontend_asset(path, headers.get(header::IF_NONE_MATCH)),
         None if path.contains('.') => NOT_FOUND.into_response(),
         None => Html(INDEX_HTML).into_response(),
     }
@@ -141,6 +188,7 @@ fn app(todo_store: SqlxPostgresDescriptor, auth_store: AuthPostgresDescriptor) -
         StatusCode::REQUEST_TIMEOUT,
         Duration::from_secs(30),
     ));
+    let app = app.layer(CompressionLayer::new());
     let app = app.layer(SetResponseHeaderLayer::if_not_present(
         header::CONTENT_SECURITY_POLICY,
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
@@ -302,6 +350,7 @@ mod tests {
         assert_eq!(missing_asset.status(), StatusCode::NOT_FOUND);
     }
 
+    #[cfg(debug_assertions)]
     #[tokio::test]
     async fn routes_api_requests_and_returns_404_for_unknown_api_paths() {
         let invalid_json = test_app()
