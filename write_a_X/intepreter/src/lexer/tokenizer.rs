@@ -9,22 +9,36 @@ pub struct Tokenizer<'a> {
     pub current_character: Option<char>,
     pub errors: bool,
     pub sc_lexemes: HashMap<String, TokenType>,
+    pub mc_lexemes: HashMap<String, TokenType>,
 }
 
 impl<'a> Tokenizer<'a> {
-    fn tokenize(&self) -> Option<TokenResult> {
+    fn advance(&mut self) -> Option<char> {
+        self.current_character = self.iter.next();
+        self.current_character
+    }
+
+    fn single_character_token(&self) -> Option<TokenResult> {
         let c = self.current_character?;
         let ttype = self.sc_lexemes.get(&String::from(c))?.clone();
         Some(Ok(Token {
             ttype,
-            lexeme: String::from(c),
-            literal: String::from("null"),
+            lexeme: c.to_string(),
+            literal: "null".to_string(),
         }))
     }
 
-    fn advance(&mut self) -> Option<char> {
-        self.current_character = self.iter.next();
-        self.current_character
+    fn multi_character_token(&mut self) -> Option<TokenResult> {
+        let c = self.current_character?;
+        let &n = self.iter.peek()?;
+        let full = [c, n].iter().collect::<String>();
+        let ttype = self.mc_lexemes.get(&String::from(&full))?.clone();
+        self.advance();
+        Some(Ok(Token {
+            ttype,
+            lexeme: full,
+            literal: "null".to_string(),
+        }))
     }
 }
 
@@ -33,7 +47,7 @@ impl<'a> Iterator for Tokenizer<'a> {
 
     fn next(&mut self) -> Option<Self::Item> {
         let current = self.advance()?;
-        if let Some(t) = self.tokenize() {
+        if let Some(t) = self.single_character_token() {
             return Some(t);
         }
         self.errors = true;
@@ -73,7 +87,7 @@ mod tests {
             sc_lexemes: HashMap::new(),
         };
 
-        assert!(t.tokenize().is_none());
+        assert!(t.single_character_token().is_none());
     }
 
     #[test]
@@ -86,7 +100,7 @@ mod tests {
         };
 
         t.advance();
-        let token = t.tokenize();
+        let token = t.single_character_token();
 
         assert!(token.is_some_and(|res| res.is_ok_and(|tok| tok
             == Token {
@@ -106,7 +120,7 @@ mod tests {
         };
 
         t.advance();
-        let token = t.tokenize();
+        let token = t.single_character_token();
 
         assert!(token.is_none());
     }

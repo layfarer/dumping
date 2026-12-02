@@ -6,6 +6,7 @@ pub type TokenResult = Result<Token, TokenError>;
 pub const SINGLE_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[
     (",", TokenType::Comma),
     (".", TokenType::Dot),
+    ("=", TokenType::Equal),
     ("{", TokenType::LBrace),
     ("}", TokenType::RBrace),
     ("(", TokenType::LParen),
@@ -16,10 +17,14 @@ pub const SINGLE_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[
     ("*", TokenType::Star),
 ];
 
-#[derive(Debug, Clone, PartialEq)]
+pub const MULTI_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[("==", TokenType::EqualEqual)];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenType {
     Comma,
     Dot,
+    Equal,
+    EqualEqual,
     LBrace,
     LParen,
     Minus,
@@ -36,6 +41,8 @@ impl fmt::Display for TokenType {
         let name = match self {
             Comma => "COMMA",
             Dot => "DOT",
+            Equal => "EQUAL",
+            EqualEqual => "EQUAL_EQUAL",
             LBrace => "LEFT_BRACE",
             LParen => "LEFT_PAREN",
             Minus => "MINUS",
@@ -49,7 +56,7 @@ impl fmt::Display for TokenType {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Token {
     pub ttype: TokenType,
     pub lexeme: String,
@@ -62,7 +69,7 @@ impl fmt::Display for Token {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct TokenError {
     pub message: String,
 }

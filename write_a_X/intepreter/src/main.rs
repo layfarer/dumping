@@ -31,8 +31,11 @@ fn main() {
                 sc_lexemes: build_lexemes_map(SINGLE_CHARACTER_LEXEMES),
             };
 
-            for _item in &mut tokenizer {
-                continue;
+            for token in &mut tokenizer {
+                match token {
+                    Ok(tok) => println!("{tok}"),
+                    Err(e) => eprintln!("{e}"),
+                }
             }
             if tokenizer.errors {
                 process::exit(1);
