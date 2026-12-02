@@ -3,7 +3,7 @@ mod lexer;
 use std::{env, fs, process};
 
 use crate::lexer::{
-    token::{MULTI_CHARACTER_LEXEMES, SINGLE_CHARACTER_LEXEMES, build_lexemes_map},
+    token::{MULTI_CHARACTER_LEXEMES, SINGLE_CHARACTER_LEXEMES, TokenType, build_lexemes_map},
     tokenizer::Tokenizer,
 };
 
@@ -35,6 +35,7 @@ fn main() {
 
             for token in &mut tokenizer {
                 match token {
+                    Ok(tok) if tok.ttype == TokenType::Comment => continue,
                     Ok(tok) => println!("{tok}"),
                     Err(e) => eprintln!("{e}"),
                 }

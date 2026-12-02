@@ -19,9 +19,14 @@ impl<'a> Tokenizer<'a> {
         self.current_character
     }
 
-    fn single_character_token(&self) -> Option<TokenResult> {
+    fn single_character_token(&mut self) -> Option<TokenResult> {
         let c = self.current_character?;
         let ttype = self.sc_lexemes.get(&String::from(c))?.clone();
+
+        if ttype == TokenType::Newline {
+            self.current_line += 1;
+        }
+
         Some(Ok(Token {
             ttype,
             lexeme: c.to_string(),
@@ -97,7 +102,7 @@ mod tests {
 
     #[test]
     fn test_tokenize_no_current_character() {
-        let t = Tokenizer {
+        let mut t = Tokenizer {
             iter: "Some string".chars().peekable(),
             current_character: None,
             current_line: 1,
@@ -327,6 +332,34 @@ mod iterator_tests {
             [Ok(Token {
                 ttype: TokenType::Comment,
                 lexeme: "//".to_string(),
+                literal: "null".to_string()
+            })]
+        );
+        assert_eq!(t.current_line, 2);
+    }
+
+    #[test]
+    fn test_newline() {
+        const SINGLE_LEXEMES: &[(&str, TokenType)] = &[("\n", TokenType::Newline)];
+
+        let mut t = Tokenizer {
+            iter: "\n".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: build_lexemes_map(SINGLE_LEXEMES),
+            mc_lexemes: HashMap::new(),
+        };
+
+        let mut res = Vec::new();
+        for tok in &mut t {
+            res.push(tok);
+        }
+        assert_eq!(
+            res,
+            [Ok(Token {
+                ttype: TokenType::Newline,
+                lexeme: "\n".to_string(),
                 literal: "null".to_string()
             })]
         );

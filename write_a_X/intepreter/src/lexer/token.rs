@@ -8,6 +8,9 @@ pub const SINGLE_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[
     (".", TokenType::Dot),
     (";", TokenType::Semicolon),
     ("/", TokenType::Slash),
+    ("\n", TokenType::Newline),
+    (" ", TokenType::Whitespace),
+    ("\t", TokenType::Whitespace),
     ("!", TokenType::Bang),
     ("=", TokenType::Equal),
     (">", TokenType::Greater),
@@ -36,6 +39,8 @@ pub enum TokenType {
     Semicolon,
     Slash,
     Comment,
+    Newline,
+    Whitespace,
 
     Bang,
 
@@ -66,6 +71,8 @@ impl fmt::Display for TokenType {
             Semicolon => "SEMICOLON",
             Slash => "SLASH",
             Comment => "COMMENT",
+            Newline => "NEWLINE",
+            Whitespace => "WHITESPACE",
 
             Bang => "BANG",
 
