@@ -24,7 +24,7 @@ fn stale_reads(n: u32, w: u32, r: u32) -> (usize, usize) {
                 .expect("read set is never empty");
             total += 1;
             if newest == 0 {
-                stale = 1;
+                stale += 1;
             }
         }
     }
