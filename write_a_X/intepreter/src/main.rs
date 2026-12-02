@@ -3,7 +3,7 @@ mod lexer;
 use std::{env, fs, process};
 
 use crate::lexer::{
-    token::{SINGLE_CHARACTER_LEXEMES, build_lexemes_map},
+    token::{MULTI_CHARACTER_LEXEMES, SINGLE_CHARACTER_LEXEMES, build_lexemes_map},
     tokenizer::Tokenizer,
 };
 
@@ -27,8 +27,10 @@ fn main() {
             let mut tokenizer = Tokenizer {
                 iter: file_content.chars().peekable(),
                 current_character: None,
+                current_line: 1,
                 errors: false,
                 sc_lexemes: build_lexemes_map(SINGLE_CHARACTER_LEXEMES),
+                mc_lexemes: build_lexemes_map(MULTI_CHARACTER_LEXEMES),
             };
 
             for token in &mut tokenizer {

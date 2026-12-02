@@ -6,32 +6,54 @@ pub type TokenResult = Result<Token, TokenError>;
 pub const SINGLE_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[
     (",", TokenType::Comma),
     (".", TokenType::Dot),
+    (";", TokenType::Semicolon),
+    ("/", TokenType::Slash),
+    ("!", TokenType::Bang),
     ("=", TokenType::Equal),
+    (">", TokenType::Greater),
+    ("<", TokenType::Less),
     ("{", TokenType::LBrace),
     ("}", TokenType::RBrace),
     ("(", TokenType::LParen),
     (")", TokenType::RParen),
-    ("-", TokenType::Minus),
     ("+", TokenType::Plus),
-    (";", TokenType::Semicolon),
+    ("-", TokenType::Minus),
     ("*", TokenType::Star),
 ];
 
-pub const MULTI_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[("==", TokenType::EqualEqual)];
+pub const MULTI_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[
+    ("//", TokenType::Comment),
+    ("==", TokenType::EqualEqual),
+    ("!=", TokenType::BangEqual),
+    (">=", TokenType::GreaterEqual),
+    ("<=", TokenType::LessEqual),
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenType {
     Comma,
     Dot,
+    Semicolon,
+    Slash,
+    Comment,
+
+    Bang,
+
     Equal,
     EqualEqual,
+    BangEqual,
+    Greater,
+    GreaterEqual,
+    Less,
+    LessEqual,
+
     LBrace,
-    LParen,
-    Minus,
-    Plus,
     RBrace,
+    LParen,
     RParen,
-    Semicolon,
+
+    Plus,
+    Minus,
     Star,
 }
 
@@ -41,15 +63,27 @@ impl fmt::Display for TokenType {
         let name = match self {
             Comma => "COMMA",
             Dot => "DOT",
+            Semicolon => "SEMICOLON",
+            Slash => "SLASH",
+            Comment => "COMMENT",
+
+            Bang => "BANG",
+
             Equal => "EQUAL",
             EqualEqual => "EQUAL_EQUAL",
+            BangEqual => "BANG_EQUAL",
+            Greater => "GREATER",
+            GreaterEqual => "GREATER_EQUAL",
+            Less => "LESS",
+            LessEqual => "LESS_EQUAL",
+
             LBrace => "LEFT_BRACE",
-            LParen => "LEFT_PAREN",
-            Minus => "MINUS",
-            Plus => "PLUS",
             RBrace => "RIGHT_BRACE",
+            LParen => "LEFT_PAREN",
             RParen => "RIGHT_PAREN",
-            Semicolon => "SEMICOLON",
+
+            Plus => "PLUS",
+            Minus => "MINUS",
             Star => "STAR",
         };
         write!(f, "{name}")

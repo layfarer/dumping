@@ -7,6 +7,7 @@ use super::token::{Token, TokenError, TokenResult, TokenType};
 pub struct Tokenizer<'a> {
     pub iter: Peekable<Chars<'a>>,
     pub current_character: Option<char>,
+    pub current_line: u16,
     pub errors: bool,
     pub sc_lexemes: HashMap<String, TokenType>,
     pub mc_lexemes: HashMap<String, TokenType>,
@@ -32,8 +33,19 @@ impl<'a> Tokenizer<'a> {
         let c = self.current_character?;
         let &n = self.iter.peek()?;
         let full = [c, n].iter().collect::<String>();
-        let ttype = self.mc_lexemes.get(&String::from(&full))?.clone();
-        self.advance();
+
+        let ttype = self.mc_lexemes.get(&full)?.clone();
+        if ttype == TokenType::Comment {
+            while let Some(v) = self.advance() {
+                if v == '\n' {
+                    break;
+                }
+            }
+            self.current_line += 1;
+        } else {
+            self.advance();
+        }
+
         Some(Ok(Token {
             ttype,
             lexeme: full,
@@ -47,6 +59,9 @@ impl<'a> Iterator for Tokenizer<'a> {
 
     fn next(&mut self) -> Option<Self::Item> {
         let current = self.advance()?;
+        if let Some(t) = self.multi_character_token() {
+            return Some(t);
+        }
         if let Some(t) = self.single_character_token() {
             return Some(t);
         }
@@ -67,8 +82,10 @@ mod tests {
         let mut t = Tokenizer {
             iter: "Some string".chars().peekable(),
             current_character: None,
+            current_line: 1,
             errors: false,
             sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
         };
 
         t.advance();
@@ -83,8 +100,10 @@ mod tests {
         let t = Tokenizer {
             iter: "Some string".chars().peekable(),
             current_character: None,
+            current_line: 1,
             errors: false,
             sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
         };
 
         assert!(t.single_character_token().is_none());
@@ -95,8 +114,10 @@ mod tests {
         let mut t = Tokenizer {
             iter: ",".chars().peekable(),
             current_character: None,
+            current_line: 1,
             errors: false,
             sc_lexemes: build_lexemes_map(&[(",", TokenType::Comma)]),
+            mc_lexemes: HashMap::new(),
         };
 
         t.advance();
@@ -115,14 +136,66 @@ mod tests {
         let mut t = Tokenizer {
             iter: "@".chars().peekable(),
             current_character: None,
+            current_line: 1,
             errors: false,
             sc_lexemes: build_lexemes_map(&[(",", TokenType::Comma)]),
+            mc_lexemes: HashMap::new(),
         };
 
         t.advance();
         let token = t.single_character_token();
 
         assert!(token.is_none());
+    }
+
+    #[test]
+    fn test_multi_character_no_current_character() {
+        let mut t = Tokenizer {
+            iter: "some string".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        assert!(t.multi_character_token().is_none());
+    }
+
+    #[test]
+    fn test_multi_character_valid_character() {
+        let mut t = Tokenizer {
+            iter: "==".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: build_lexemes_map(&[("==", TokenType::EqualEqual)]),
+        };
+        t.advance();
+        let tok = t.multi_character_token();
+        assert_eq!(
+            tok,
+            Some(Ok(Token {
+                ttype: TokenType::EqualEqual,
+                lexeme: "==".to_string(),
+                literal: "null".to_string()
+            }))
+        );
+    }
+
+    #[test]
+    fn test_multi_character_invalid_character() {
+        let mut t = Tokenizer {
+            iter: "@".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: build_lexemes_map(&[("==", TokenType::EqualEqual)]),
+        };
+        t.advance();
+        let tok = t.multi_character_token();
+        assert!(tok.is_none());
     }
 }
 
@@ -142,8 +215,10 @@ mod iterator_tests {
         let t = Tokenizer {
             iter: ",(+".chars().peekable(),
             current_character: None,
+            current_line: 1,
             errors: false,
             sc_lexemes: build_lexemes_map(LEXEMES),
+            mc_lexemes: HashMap::new(),
         };
 
         let result: Vec<TokenResult> = t.collect();
@@ -181,8 +256,10 @@ mod iterator_tests {
         let mut t = Tokenizer {
             iter: ",@+".chars().peekable(),
             current_character: None,
+            current_line: 1,
             errors: false,
             sc_lexemes: build_lexemes_map(LEXEMES),
+            mc_lexemes: HashMap::new(),
         };
 
         let mut result: Vec<TokenResult> = Vec::new();
@@ -216,11 +293,43 @@ mod iterator_tests {
         let t = Tokenizer {
             iter: "".chars().peekable(),
             current_character: None,
+            current_line: 1,
             errors: false,
-            sc_lexemes: HashMap::new(),
+            sc_lexemes: build_lexemes_map(&[]),
+            mc_lexemes: HashMap::new(),
         };
 
         let result: Vec<TokenResult> = t.collect();
         assert_eq!(result, []);
+    }
+
+    #[test]
+    fn test_comment() {
+        const SINGLE_LEXEMES: &[(&str, TokenType)] = &[("/", TokenType::Slash)];
+        const MULTI_LEXEMES: &[(&str, TokenType)] = &[("//", TokenType::Comment)];
+
+        let mut t = Tokenizer {
+            iter: "// Comment".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: build_lexemes_map(SINGLE_LEXEMES),
+            mc_lexemes: build_lexemes_map(MULTI_LEXEMES),
+        };
+
+        let mut result = Vec::new();
+        for tok in &mut t {
+            result.push(tok);
+        }
+
+        assert_eq!(
+            result,
+            [Ok(Token {
+                ttype: TokenType::Comment,
+                lexeme: "//".to_string(),
+                literal: "null".to_string()
+            })]
+        );
+        assert_eq!(t.current_line, 2);
     }
 }
