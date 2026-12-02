@@ -72,7 +72,7 @@ fn on_call(roster: &Roster) -> usize {
     roster.values().filter(|&&on| on).count()
 }
 
-/// Rule: a doctor may go off call only if at least 2 are on call.
+/// Rule: a doctor may go off call only if at least 1 are on call.
 /// The decision is made from a SNAPSHOT taken when the transaction began.
 struct Tx {
     snapshot: Roster,
@@ -82,7 +82,7 @@ struct Tx {
 
 fn begin(db: &Roster, who: &'static str) -> Tx {
     let snapshot = db.clone();
-    let allowed = on_call(&snapshot) >= 2;
+    let allowed = on_call(&snapshot) >= 1;
     Tx {
         snapshot,
         who,
