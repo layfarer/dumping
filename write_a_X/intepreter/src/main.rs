@@ -35,8 +35,10 @@ fn main() {
 
             for token in &mut tokenizer {
                 match token {
-                    Ok(tok) if tok.ttype == TokenType::Comment => continue,
-                    Ok(tok) => println!("{tok}"),
+                    Ok(tok) => match tok.ttype {
+                        TokenType::Comment | TokenType::Whitespace | TokenType::Newline => continue,
+                        _ => println!("{tok}"),
+                    },
                     Err(e) => eprintln!("{e}"),
                 }
             }
