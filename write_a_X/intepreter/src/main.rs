@@ -32,6 +32,7 @@ fn main() {
                 sc_lexemes: build_lexemes_map(SINGLE_CHARACTER_LEXEMES),
                 mc_lexemes: build_lexemes_map(MULTI_CHARACTER_LEXEMES),
             };
+            tokenizer.advance();
 
             for token in &mut tokenizer {
                 match token {

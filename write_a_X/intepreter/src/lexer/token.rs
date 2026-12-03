@@ -32,6 +32,18 @@ pub const MULTI_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[
     ("<=", TokenType::LessEqual),
 ];
 
+#[derive(Debug, PartialEq)]
+pub struct Token {
+    pub ttype: TokenType,
+    pub lexeme: String,
+    pub literal: TokenLiteral,
+}
+
+impl fmt::Display for Token {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {} {}", self.ttype, self.lexeme, self.literal)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenType {
     Comma,
@@ -62,6 +74,7 @@ pub enum TokenType {
 
     Comment,
     String,
+    Number,
 }
 
 impl fmt::Display for TokenType {
@@ -96,21 +109,9 @@ impl fmt::Display for TokenType {
 
             Comment => "COMMENT",
             String => "STRING",
+            Number => "NUMBER",
         };
         write!(f, "{name}")
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct Token {
-    pub ttype: TokenType,
-    pub lexeme: String,
-    pub literal: String,
-}
-
-impl fmt::Display for Token {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} {} {}", self.ttype, self.lexeme, self.literal)
     }
 }
 
@@ -126,6 +127,41 @@ impl fmt::Display for TokenError {
     }
 }
 
+#[derive(Debug, PartialEq)]
+pub enum TokenLiteral {
+    Null,
+    Number(f64),
+    String(String),
+}
+
+impl fmt::Display for TokenLiteral {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Null => write!(f, "null"),
+            Self::Number(n) if n.fract() == 0.0 => write!(f, "{n:.1}"),
+            Self::Number(n) => write!(f, "{n}"),
+            Self::String(s) => write!(f, "{s}"),
+        }
+    }
+}
+
 pub fn build_lexemes_map(list: &[(&str, TokenType)]) -> HashMap<String, TokenType> {
     HashMap::from_iter(list.iter().map(|n| (n.0.to_owned(), n.1.clone())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_token_literal_number_integer() {
+        let literal = TokenLiteral::Number(42.0);
+        assert_eq!(literal.to_string(), "42.0");
+    }
+
+    #[test]
+    fn test_token_literal_number_float() {
+        let literal = TokenLiteral::Number(42.42);
+        assert_eq!(literal.to_string(), "42.42");
+    }
 }

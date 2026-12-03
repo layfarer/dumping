@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::iter::Peekable;
 use std::str::Chars;
 
-use super::token::{Token, TokenError, TokenResult, TokenType};
+use crate::lexer::token::{Token, TokenError, TokenLiteral, TokenResult, TokenType};
 
 pub struct Tokenizer<'a> {
     pub iter: Peekable<Chars<'a>>,
@@ -14,7 +14,7 @@ pub struct Tokenizer<'a> {
 }
 
 impl<'a> Tokenizer<'a> {
-    fn advance(&mut self) -> Option<char> {
+    pub fn advance(&mut self) -> Option<char> {
         self.current_character = self.iter.next();
         self.current_character
     }
@@ -26,11 +26,12 @@ impl<'a> Tokenizer<'a> {
         if ttype == TokenType::Newline {
             self.current_line += 1;
         }
+        self.advance();
 
         Some(Ok(Token {
             ttype,
             lexeme: c.to_string(),
-            literal: "null".to_string(),
+            literal: TokenLiteral::Null,
         }))
     }
 
@@ -50,11 +51,12 @@ impl<'a> Tokenizer<'a> {
         } else {
             self.advance();
         }
+        self.advance();
 
         Some(Ok(Token {
             ttype,
             lexeme: full,
-            literal: "null".to_string(),
+            literal: TokenLiteral::Null,
         }))
     }
 
@@ -70,22 +72,52 @@ impl<'a> Tokenizer<'a> {
                 Some(v) => {
                     s.push(v);
                     if v == '"' {
+                        self.advance();
                         return Some(Ok(Token {
                             ttype: TokenType::String,
                             lexeme: s.clone(),
-                            literal: s.trim_matches('"').to_owned(),
+                            literal: TokenLiteral::String(s.trim_matches('"').to_owned()),
                         }));
                     }
                 }
                 None => {
                     self.errors = true;
                     return Some(Err(TokenError {
-                        message: "Unterminated string.".to_string(),
+                        message: "Unterminated string".to_string(),
                         line: self.current_line,
                     }));
                 }
             }
         }
+    }
+
+    fn number(&mut self) -> Option<TokenResult> {
+        let first = self.current_character.filter(char::is_ascii_digit)?;
+
+        let mut lexeme = String::from(first);
+        let mut seen_dot = false;
+
+        loop {
+            self.advance();
+            match self.current_character {
+                Some(c) if c.is_ascii_digit() => lexeme.push(c),
+                Some('.') if !seen_dot && self.iter.peek().is_some_and(char::is_ascii_digit) => {
+                    seen_dot = true;
+                    lexeme.push('.');
+                }
+                _ => break,
+            }
+        }
+
+        let value: f64 = lexeme
+            .parse()
+            .expect("tokenizer produced an invalid number lexeme");
+
+        Some(Ok(Token {
+            ttype: TokenType::Number,
+            lexeme,
+            literal: TokenLiteral::Number(value),
+        }))
     }
 }
 
@@ -93,18 +125,21 @@ impl<'a> Iterator for Tokenizer<'a> {
     type Item = TokenResult;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let current = self.advance()?;
-        if let Some(t) = self.multi_character_token() {
-            return Some(t);
-        }
-        if let Some(t) = self.single_character_token() {
-            return Some(t);
-        }
-        self.errors = true;
-        Some(Err(TokenError {
-            message: format!("Unexpected character: {current}"),
-            line: self.current_line,
-        }))
+        let current = self.current_character?;
+
+        self.number()
+            .or_else(|| self.string())
+            .or_else(|| self.multi_character_token())
+            .or_else(|| self.single_character_token())
+            .or_else(|| {
+                self.errors = true;
+                self.advance();
+
+                Some(Err(TokenError {
+                    message: format!("Unexpected character: {current}"),
+                    line: self.current_line,
+                }))
+            })
     }
 }
 
@@ -126,7 +161,6 @@ mod tests {
 
         t.advance();
         let character = t.advance();
-
         assert_eq!(t.current_character, Some('o'));
         assert_eq!(character, Some('o'));
     }
@@ -141,7 +175,6 @@ mod tests {
             sc_lexemes: HashMap::new(),
             mc_lexemes: HashMap::new(),
         };
-
         assert!(t.single_character_token().is_none());
     }
 
@@ -158,12 +191,11 @@ mod tests {
 
         t.advance();
         let token = t.single_character_token();
-
         assert!(token.is_some_and(|res| res.is_ok_and(|tok| tok
             == Token {
                 ttype: TokenType::Comma,
                 lexeme: ",".to_string(),
-                literal: "null".to_string(),
+                literal: TokenLiteral::Null,
             })))
     }
 
@@ -180,7 +212,6 @@ mod tests {
 
         t.advance();
         let token = t.single_character_token();
-
         assert!(token.is_none());
     }
 
@@ -214,7 +245,7 @@ mod tests {
             Some(Ok(Token {
                 ttype: TokenType::EqualEqual,
                 lexeme: "==".to_string(),
-                literal: "null".to_string()
+                literal: TokenLiteral::Null
             }))
         );
     }
@@ -233,6 +264,207 @@ mod tests {
         let tok = t.multi_character_token();
         assert!(tok.is_none());
     }
+
+    #[test]
+    fn test_string_no_current_character() {
+        let mut t = Tokenizer {
+            iter: "characters".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        assert!(t.string().is_none());
+    }
+
+    #[test]
+    fn test_string_no_double_quotes() {
+        let mut t = Tokenizer {
+            iter: "characters".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+
+        t.advance();
+        assert!(t.string().is_none());
+    }
+
+    #[test]
+    fn test_string_valid_string() {
+        let mut t = Tokenizer {
+            iter: "\"Some string\"".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: build_lexemes_map(&[("==", TokenType::EqualEqual)]),
+        };
+        t.advance();
+        assert_eq!(
+            t.string(),
+            Some(Ok(Token {
+                ttype: TokenType::String,
+                lexeme: "\"Some string\"".to_string(),
+                literal: TokenLiteral::String("Some string".to_string()),
+            }))
+        )
+    }
+
+    #[test]
+    fn test_string_unterminated() {
+        let mut t = Tokenizer {
+            iter: "\"Some string".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.string(),
+            Some(Err(TokenError {
+                message: "Unterminated string".to_string(),
+                line: 1,
+            }))
+        )
+    }
+
+    #[test]
+    fn test_number_no_current_character() {
+        let mut t = Tokenizer {
+            iter: "123".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        assert!(t.number().is_none())
+    }
+
+    #[test]
+    fn test_number_no_digit() {
+        let mut t = Tokenizer {
+            iter: "abcxyz".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert!(t.number().is_none())
+    }
+
+    #[test]
+    fn test_number_single_digit() {
+        let mut t = Tokenizer {
+            iter: "4".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.number(),
+            Some(Ok(Token {
+                ttype: TokenType::Number,
+                lexeme: "4".to_string(),
+                literal: TokenLiteral::Number(4.0),
+            }))
+        )
+    }
+
+    #[test]
+    fn test_number_multiple_digits_without_dot() {
+        let mut t = Tokenizer {
+            iter: "4242".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.number(),
+            Some(Ok(Token {
+                ttype: TokenType::Number,
+                lexeme: "4242".to_string(),
+                literal: TokenLiteral::Number(4242.0),
+            }))
+        )
+    }
+
+    #[test]
+    fn test_number_multiple_digits_with_dot_without_decimals() {
+        let mut t = Tokenizer {
+            iter: "4242.characters".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.number(),
+            Some(Ok(Token {
+                ttype: TokenType::Number,
+                lexeme: "4242".to_string(),
+                literal: TokenLiteral::Number(4242.0),
+            }))
+        )
+    }
+
+    #[test]
+    fn test_number_multiple_digits_with_dot_and_decimals() {
+        let mut t = Tokenizer {
+            iter: "4242.42".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.number(),
+            Some(Ok(Token {
+                ttype: TokenType::Number,
+                lexeme: "4242.42".to_string(),
+                literal: TokenLiteral::Number(4242.42),
+            }))
+        )
+    }
+
+    #[test]
+    fn test_number_multiple_dots() {
+        let mut t = Tokenizer {
+            iter: "1.2.3".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.number(),
+            Some(Ok(Token {
+                ttype: TokenType::Number,
+                lexeme: "1.2".to_string(),
+                literal: TokenLiteral::Number(1.2),
+            }))
+        )
+    }
 }
 
 #[cfg(test)]
@@ -248,7 +480,7 @@ mod iterator_tests {
             ("+", TokenType::Plus),
         ];
 
-        let t = Tokenizer {
+        let mut t = Tokenizer {
             iter: ",(+".chars().peekable(),
             current_character: None,
             current_line: 1,
@@ -256,26 +488,25 @@ mod iterator_tests {
             sc_lexemes: build_lexemes_map(LEXEMES),
             mc_lexemes: HashMap::new(),
         };
-
+        t.advance();
         let result: Vec<TokenResult> = t.collect();
-
         assert_eq!(
             result,
             [
                 Ok(Token {
                     ttype: TokenType::Comma,
                     lexeme: ",".to_string(),
-                    literal: "null".to_string(),
+                    literal: TokenLiteral::Null,
                 }),
                 Ok(Token {
                     ttype: TokenType::LParen,
                     lexeme: "(".to_string(),
-                    literal: "null".to_string()
+                    literal: TokenLiteral::Null
                 }),
                 Ok(Token {
                     ttype: TokenType::Plus,
                     lexeme: "+".to_string(),
-                    literal: "null".to_string()
+                    literal: TokenLiteral::Null
                 }),
             ]
         );
@@ -297,6 +528,7 @@ mod iterator_tests {
             sc_lexemes: build_lexemes_map(LEXEMES),
             mc_lexemes: HashMap::new(),
         };
+        t.advance();
 
         let mut result: Vec<TokenResult> = Vec::new();
         for token in &mut t {
@@ -309,7 +541,7 @@ mod iterator_tests {
                 Ok(Token {
                     ttype: TokenType::Comma,
                     lexeme: ",".to_string(),
-                    literal: "null".to_string(),
+                    literal: TokenLiteral::Null,
                 }),
                 Err(TokenError {
                     message: "Unexpected character: @".to_string(),
@@ -318,7 +550,7 @@ mod iterator_tests {
                 Ok(Token {
                     ttype: TokenType::Plus,
                     lexeme: "+".to_string(),
-                    literal: "null".to_string()
+                    literal: TokenLiteral::Null
                 }),
             ]
         );
@@ -327,7 +559,7 @@ mod iterator_tests {
 
     #[test]
     fn test_empty_input() {
-        let t = Tokenizer {
+        let mut t = Tokenizer {
             iter: "".chars().peekable(),
             current_character: None,
             current_line: 1,
@@ -335,6 +567,7 @@ mod iterator_tests {
             sc_lexemes: build_lexemes_map(&[]),
             mc_lexemes: HashMap::new(),
         };
+        t.advance();
 
         let result: Vec<TokenResult> = t.collect();
         assert_eq!(result, []);
@@ -353,6 +586,7 @@ mod iterator_tests {
             sc_lexemes: build_lexemes_map(SINGLE_LEXEMES),
             mc_lexemes: build_lexemes_map(MULTI_LEXEMES),
         };
+        t.advance();
 
         let mut result = Vec::new();
         for tok in &mut t {
@@ -364,7 +598,7 @@ mod iterator_tests {
             [Ok(Token {
                 ttype: TokenType::Comment,
                 lexeme: "//".to_string(),
-                literal: "null".to_string()
+                literal: TokenLiteral::Null
             })]
         );
         assert_eq!(t.current_line, 2);
@@ -382,19 +616,112 @@ mod iterator_tests {
             sc_lexemes: build_lexemes_map(SINGLE_LEXEMES),
             mc_lexemes: HashMap::new(),
         };
+        t.advance();
 
-        let mut res = Vec::new();
+        let mut result = Vec::new();
         for tok in &mut t {
-            res.push(tok);
+            result.push(tok);
         }
         assert_eq!(
-            res,
+            result,
             [Ok(Token {
                 ttype: TokenType::Newline,
                 lexeme: "\n".to_string(),
-                literal: "null".to_string()
+                literal: TokenLiteral::Null
             })]
         );
         assert_eq!(t.current_line, 2);
+    }
+
+    #[test]
+    fn test_string() {
+        let mut t = Tokenizer {
+            iter: "\"a string\"".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+
+        let mut result = Vec::new();
+        for tok in &mut t {
+            result.push(tok);
+        }
+
+        assert_eq!(
+            result,
+            [Ok(Token {
+                ttype: TokenType::String,
+                lexeme: "\"a string\"".to_string(),
+                literal: TokenLiteral::String("a string".to_string()),
+            })]
+        )
+    }
+
+    #[test]
+    fn test_number() {
+        let mut t = Tokenizer {
+            iter: "4242.42".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+
+        let mut result = Vec::new();
+        for tok in &mut t {
+            result.push(tok);
+        }
+
+        assert_eq!(
+            result,
+            [Ok(Token {
+                ttype: TokenType::Number,
+                lexeme: "4242.42".to_string(),
+                literal: TokenLiteral::Number(4242.42),
+            })]
+        );
+    }
+
+    #[test]
+    fn test_number_multiple_dots() {
+        let mut t = Tokenizer {
+            iter: "1.2.3".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+
+        let mut result = Vec::new();
+        for tok in &mut t {
+            result.push(tok);
+        }
+
+        assert_eq!(
+            result,
+            [
+                Ok(Token {
+                    ttype: TokenType::Number,
+                    lexeme: "1.2".to_string(),
+                    literal: TokenLiteral::Number(1.2),
+                }),
+                Err(TokenError {
+                    message: "Unexpected character: .".to_string(),
+                    line: 1
+                }),
+                Ok(Token {
+                    ttype: TokenType::Number,
+                    lexeme: "3".to_string(),
+                    literal: TokenLiteral::Number(3.0),
+                }),
+            ]
+        );
     }
 }
