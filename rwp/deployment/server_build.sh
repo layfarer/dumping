@@ -13,7 +13,7 @@ dnf install -y docker
 
 # Keep container logs from filling the disk.
 install -d /etc/docker
-cat > /etc/docker/daemon.json <<'JSON'
+cat >/etc/docker/daemon.json <<'JSON'
 {
   "log-driver": "json-file",
   "log-opts": { "max-size": "10m", "max-file": "3" }
@@ -27,6 +27,9 @@ usermod -aG docker ec2-user
 install -d /usr/local/lib/docker/cli-plugins
 curl -fsSL "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64" \
   -o /usr/local/lib/docker/cli-plugins/docker-compose
+curl -fsSL "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64.sha256" \
+  -o /tmp/compose.sha256
+echo "$(cut -d' ' -f1 /tmp/compose.sha256)  /usr/local/lib/docker/cli-plugins/docker-compose" | sha256sum -c -
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 docker compose version
 
@@ -34,5 +37,5 @@ docker compose version
 install -d -m 700 -o ec2-user -g ec2-user /home/ec2-user/app
 
 # Marker file polled by run_deployment.sh
-echo "FINISHED" > /home/ec2-user/output.txt
+echo "FINISHED" >/home/ec2-user/output.txt
 chown ec2-user:ec2-user /home/ec2-user/output.txt
