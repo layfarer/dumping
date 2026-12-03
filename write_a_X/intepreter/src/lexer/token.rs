@@ -34,7 +34,22 @@ pub const MULTI_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[
 ];
 
 pub const KEYWORDS: &[(&str, Keyword)] = &[
-
+    ("and", Keyword::And),
+    ("class", Keyword::Class),
+    ("else", Keyword::Else),
+    ("false", Keyword::False),
+    ("for", Keyword::For),
+    ("fun", Keyword::Fn),
+    ("if", Keyword::If),
+    ("nil", Keyword::Nil),
+    ("or", Keyword::Or),
+    ("print", Keyword::Print),
+    ("return", Keyword::Return),
+    ("super", Keyword::Super),
+    ("this", Keyword::This),
+    ("true", Keyword::True),
+    ("var", Keyword::Var),
+    ("while", Keyword::While),
 ];
 
 #[derive(Debug, PartialEq)]
@@ -179,28 +194,19 @@ pub enum Keyword {
     Super,
 }
 
+impl Keyword {
+    pub fn as_str(&self) -> &'static str {
+        KEYWORDS
+            .iter()
+            .find(|(_, k)| k == self)
+            .map(|(s, _)| *s)
+            .expect("Keyword missing from KEYWORDS list")
+    }
+}
+
 impl fmt::Display for Keyword {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        use Keyword::*;
-        let name = match self {
-            And => "and",
-            Or => "or",
-            If => "if",
-            Else => "else",
-            For => "for",
-            While => "while",
-            True => "true",
-            False => "false",
-            Fn => "fn",
-            Return => "return",
-            Class => "class",
-            This => "this",
-            Nil => "nil",
-            Var => "var",
-            Print => "print",
-            Super => "super",
-        };
-        write!(f, "{}", name.to_uppercase())
+        write!(f, "{}", self.as_str().to_uppercase())
     }
 }
 
@@ -208,26 +214,11 @@ impl FromStr for Keyword {
     type Err = ();
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        use Keyword::*;
-        match s {
-            "and" => Ok(And),
-            "class" => Ok(Class),
-            "else" => Ok(Else),
-            "false" => Ok(False),
-            "for" => Ok(For),
-            "fun" => Ok(Fn),
-            "if" => Ok(If),
-            "nil" => Ok(Nil),
-            "or" => Ok(Or),
-            "print" => Ok(Print),
-            "return" => Ok(Return),
-            "super" => Ok(Super),
-            "this" => Ok(This),
-            "true" => Ok(True),
-            "var" => Ok(Var),
-            "while" => Ok(While),
-            _ => Err(()),
-        }
+        KEYWORDS
+            .iter()
+            .find(|(name, _)| *name == s)
+            .map(|(_, k)| *k)
+            .ok_or(())
     }
 }
 
@@ -269,5 +260,10 @@ mod tests {
     #[test]
     fn test_keyword_from_str_empty() {
         assert_eq!("".parse::<Keyword>(), Err(()));
+    }
+
+    #[test]
+    fn test_keyword_as_str() {
+        assert_eq!(Keyword::While.as_str(), "while");
     }
 }
