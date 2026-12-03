@@ -1,0 +1,122 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fafafa;
+  --fg: #1a1a1a;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --accent: #d9480f;
+  --danger: #c92a2a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16161a;
+    --fg: #ececec;
+    --muted: #9ca3af;
+    --line: #2d2d34;
+    --accent: #ff8a4c;
+    --danger: #ff6b6b;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    16px / 1.5 system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 36rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+h1 {
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+}
+
+.add {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.add input {
+  flex: 1;
+}
+
+input[type="text"],
+input[type="search"] {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+button.link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 0;
+  margin-top: 1.5rem;
+  text-decoration: underline;
+}
+
+.todos {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.todo .title {
+  flex: 1;
+  word-break: break-word;
+}
+.todo.done .title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.todo form {
+  margin: 0;
+}
+.empty {
+  color: var(--muted);
+  margin-top: 1rem;
+}
+
+.error {
+  color: var(--danger);
+  margin-top: 1rem;
+}
