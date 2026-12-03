@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
 
-if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--yes" ) ]]; then
+if [[ $# -gt 1 || ($# -eq 1 && "$1" != "--yes") ]]; then
   echo "Usage: $0 [--yes]" >&2
   exit 2
 fi
@@ -25,6 +25,28 @@ fi
 : "${TO_DO_DB_URL:?Set TO_DO_DB_URL in .env or the environment}"
 : "${AUTH_DB_URL:?Set AUTH_DB_URL in .env or the environment}"
 
+# This script is intended only for the local development database.
+# Never let a mistaken production URL reach the destructive TRUNCATE below.
+for db_url in "$TO_DO_DB_URL" "$AUTH_DB_URL"; do
+  case "$db_url" in
+  *://*@127.0.0.1:* | *://*@localhost:*) ;;
+  *)
+    echo "clean_db only accepts localhost PostgreSQL URLs" >&2
+    exit 1
+    ;;
+  esac
+done
+
+: "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"
+
+if ! docker compose exec -T \
+  -e "REDISCLI_AUTH=$REDIS_PASSWORD" \
+  cache redis-cli PING >/dev/null; then
+  echo "Cannot reach the local Redis cache. Start it with:" >&2
+  echo "  docker compose up -d cache" >&2
+  exit 1
+fi
+
 todo_info="$(psql "$TO_DO_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
   "SELECT current_database() || ' @ ' || COALESCE(inet_server_addr()::text, 'local') || ':' || COALESCE(inet_server_port()::text, '')")"
 auth_info="$(psql "$AUTH_DB_URL" -X -v ON_ERROR_STOP=1 -Atqc \
@@ -43,7 +65,25 @@ if [[ "${1:-}" != "--yes" ]]; then
   fi
 fi
 
-TRUNCATE_SQL="$(cat <<'SQL'
+session_keys="$(
+  docker compose exec -T \
+    -e "REDISCLI_AUTH=$REDIS_PASSWORD" \
+    cache redis-cli --scan --pattern 'user_session_*'
+)" || {
+  echo "Could not scan Redis session keys; aborting database cleanup." >&2
+  exit 1
+}
+
+while IFS= read -r key; do
+  [[ -n "$key" ]] || continue
+
+  docker compose exec -T \
+    -e "REDISCLI_AUTH=$REDIS_PASSWORD" \
+    cache redis-cli DEL "$key" >/dev/null
+done <<<"$session_keys"
+
+TRUNCATE_SQL="$(
+  cat <<'SQL'
 DO $$
 DECLARE
     tables_to_truncate TEXT;
@@ -55,7 +95,7 @@ BEGIN
        AND tablename <> '_sqlx_migrations';
 
     IF tables_to_truncate IS NOT NULL THEN
-        EXECUTE 'TRUNCATE TABLE ' || tables_to_truncate || ' RESTART IDENTITY CASCADE';
+        EXECUTE 'TRUNCATE TABLE ' || tables_to_truncate || ' CONTINUE IDENTITY CASCADE';
     END IF;
 END
 $$;
