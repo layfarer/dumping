@@ -1,5 +1,3 @@
 [workspace]
 resolver = "3"
-members = [
-    "event_queue"
-, "green_thread"]
+members = ["event_queue", "green_thread"]
