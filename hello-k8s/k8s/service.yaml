@@ -1,0 +1,13 @@
+# Service: a stable address + load balancer in front of changing Pods.
+# Pods come and go (new IPs each time). The Service name/IP stays the same
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-k8s
+spec:
+  type: ClusterIP # reachable only inside the cluster
+  selector:
+    app: hello-k8s # route to Pods with this label
+  ports:
+    - port: 80 # port of the Service
+      targetPort: 8080 # port of the container

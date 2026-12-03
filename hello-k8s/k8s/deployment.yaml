@@ -1,0 +1,45 @@
+# deployment: "I want N identical Pods running, always"
+# Kubernetes keeps comparing desired state vs actual state and fixes the difference
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-k8s
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hello-k8s # which Pods this Deployment manages
+  template:
+    metadata:
+      labels:
+        app: hello-k8s # label used by the Service to find these Pods
+    spec:
+      containers:
+        - name: hello-k8s
+          image: hello-k8s:0.1.0
+          # Use the locally loaded image instead of pulling from a registry
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: hello-k8s-config # inject ConfigMap keys as env vars
+          livenessProbe: # fail -> container is restarted
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          readinessProbe: # fail -> Pod receives no traffic
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            requests: # used by the scheduler to place the Pod
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi

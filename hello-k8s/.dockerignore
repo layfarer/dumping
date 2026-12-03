@@ -1,0 +1,7 @@
+target
+.git
+k8s
+.DS_Store
+.env
+*.pem
+README.md

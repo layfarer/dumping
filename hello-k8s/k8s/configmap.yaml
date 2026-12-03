@@ -1,0 +1,8 @@
+# configMap: configuration kept OUTSIDE the image
+# Change it without rebuilding the image
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: hello-k8s-config
+data:
+    GREETING: "Hello again from Kubernetes v2"
