@@ -2,7 +2,7 @@
 # Production stack: one EC2 instance (Docker Compose) + one private RDS PostgreSQL instance.
 
 terraform {
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.10.0"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -33,15 +33,9 @@ variable "ssh_cidr" {
   }
 }
 
-variable "http_cidr" {
-  description = "CIDR allowed to reach the web server on port 80"
+variable "domain_name" {
+  description = "App's domain. Need ACM cert ISSUED within the same region."
   type        = string
-  default     = "0.0.0.0/0"
-
-  validation {
-    condition     = can(cidrnetmask(var.http_cidr))
-    error_message = "http_cidr must be a valid IPv4 CIDR block"
-  }
 }
 
 variable "ssh_key_name" {
@@ -71,7 +65,7 @@ variable "db_instance_class" {
 variable "db_engine_version" {
   description = "PostgreSQL major version on RDS (the parameter group family is derived from it)"
   type        = string
-  default     = "17"
+  default     = "18"
 }
 
 variable "db_username" {
@@ -96,6 +90,12 @@ variable "db_password" {
   }
 }
 
+variable "db_protect" {
+  description = "true = deletion protection + final snapshot + 7-day backup"
+  type        = bool
+  default     = false
+}
+
 # --- Data sources ------------------------------------------------------------
 
 # Current Amazon Linux 2023 x86_64 image in the configured region.
@@ -116,44 +116,6 @@ data "aws_subnets" "default" {
 
 # --- Networking --------------------------------------------------------------
 
-resource "aws_security_group" "production" {
-  name_prefix = "todo-production-"
-  description = "HTTP for everyone (var.http_cidr), SSH from var.ssh_cidr only"
-  vpc_id      = data.aws_vpc.default.id
-
-  ingress {
-    description = "SSH from my IP only"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.ssh_cidr]
-  }
-
-  ingress {
-    description = "HTTP (nginx)"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = [var.http_cidr]
-  }
-
-  egress {
-    description = "Allow all outbound (Docker Hub pulls, package installs)"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "to-do production server"
-  }
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
 resource "aws_security_group" "database" {
   name_prefix = "todo-database-"
   description = "PostgreSQL reachable only from the production server"
@@ -164,7 +126,7 @@ resource "aws_security_group" "database" {
     from_port       = 5432
     to_port         = 5432
     protocol        = "tcp"
-    security_groups = [aws_security_group.production.id]
+    security_groups = [aws_security_group.webserver-security-group.id]
   }
 
   tags = {
@@ -186,15 +148,14 @@ resource "aws_db_subnet_group" "main" {
 
 # The workspace builds sqlx without a TLS feature, so connections must not be forced onto TLS.
 # The database is private (no public access, reachable only from the production security group).
-# To re-enable TLS: add the `tls-rustls` feature to sqlx in Cargo.toml and set this value to "1".
 resource "aws_db_parameter_group" "main" {
   name_prefix = "todo-pg-"
   family      = "postgres${var.db_engine_version}"
-  description = "to-do database: rds.force_ssl disabled because sqlx has no TLS support"
+  description = "to-do database: TLS required"
 
   parameter {
     name  = "rds.force_ssl"
-    value = "0"
+    value = "1"
   }
 
   lifecycle {
@@ -223,13 +184,12 @@ resource "aws_db_instance" "main" {
   publicly_accessible    = false
   multi_az               = false
 
-  backup_retention_period    = 1
+  backup_retention_period    = var.db_protect ? 7 : 1
+  deletion_protection        = var.db_protect
   auto_minor_version_upgrade = true
   apply_immediately          = true
-
-  # Learning setup: `destroy` deletes the data. Flip both for real production use.
-  skip_final_snapshot = true
-  deletion_protection = false
+  skip_final_snapshot        = !var.db_protect
+  final_snapshot_identifier  = var.db_protect ? "todo-final-snapshot" : null
 
   tags = {
     Name = "to-do production database"
@@ -247,11 +207,11 @@ resource "aws_instance" "production" {
   instance_type = var.instance_type
   key_name      = var.ssh_key_name
 
-  vpc_security_group_ids      = [aws_security_group.production.id]
+  vpc_security_group_ids      = [aws_security_group.webserver-security-group.id]
   associate_public_ip_address = true
 
   user_data                   = file("${path.module}/server_build.sh")
-  user_data_replace_on_change = true
+  user_data_replace_on_change = false
 
   root_block_device {
     volume_size = var.root_volume_gb
@@ -268,16 +228,25 @@ resource "aws_instance" "production" {
   }
 
   lifecycle {
-    # A newer "latest" AMI must not silently replace a running production server.
-    ignore_changes = [ami]
+    ignore_changes = [ami, user_data]
   }
+}
+
+resource "aws_eip" "production" {
+  domain   = "vpc"
+  instance = aws_instance.production.id
+  tags     = { Name = "to-do production server" }
 }
 
 # --- Outputs -----------------------------------------------------------------
 
 output "ec2_public_ip" {
   description = "Public IPv4 address of the production server"
-  value       = aws_instance.production.public_ip
+  value       = aws_eip.production.public_ip
+}
+
+output "alb_dns_name" {
+  value = aws_lb.application-lb.dns_name
 }
 
 output "db_address" {
