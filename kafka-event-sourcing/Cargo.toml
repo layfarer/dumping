@@ -1,0 +1,11 @@
+[package]
+name = "kafka-es"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# rdkafka = binding của librdkafka (C). Cần cmake để build: apt install cmake / brew install cmake
+rdkafka = { version = "0.36", features = ["cmake-build"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
