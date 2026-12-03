@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::fmt;
+use std::str::FromStr;
 
 pub type TokenResult = Result<Token, TokenError>;
 
@@ -30,6 +31,10 @@ pub const MULTI_CHARACTER_LEXEMES: &[(&str, TokenType)] = &[
     ("!=", TokenType::BangEqual),
     (">=", TokenType::GreaterEqual),
     ("<=", TokenType::LessEqual),
+];
+
+pub const KEYWORDS: &[(&str, Keyword)] = &[
+
 ];
 
 #[derive(Debug, PartialEq)]
@@ -76,6 +81,7 @@ pub enum TokenType {
     String,
     Number,
     Identifier,
+    Reserved(Keyword),
 }
 
 impl fmt::Display for TokenType {
@@ -112,6 +118,7 @@ impl fmt::Display for TokenType {
             String => "STRING",
             Number => "NUMBER",
             Identifier => "IDENTIFIER",
+            Reserved(kw) => &kw.to_string(),
         };
         write!(f, "{name}")
     }
@@ -147,6 +154,83 @@ impl fmt::Display for TokenLiteral {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Keyword {
+    And,
+    Or,
+
+    If,
+    Else,
+    For,
+    While,
+
+    True,
+    False,
+
+    Fn,
+    Return,
+    Class,
+    This,
+
+    Nil,
+
+    Var,
+    Print,
+    Super,
+}
+
+impl fmt::Display for Keyword {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        use Keyword::*;
+        let name = match self {
+            And => "and",
+            Or => "or",
+            If => "if",
+            Else => "else",
+            For => "for",
+            While => "while",
+            True => "true",
+            False => "false",
+            Fn => "fn",
+            Return => "return",
+            Class => "class",
+            This => "this",
+            Nil => "nil",
+            Var => "var",
+            Print => "print",
+            Super => "super",
+        };
+        write!(f, "{}", name.to_uppercase())
+    }
+}
+
+impl FromStr for Keyword {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        use Keyword::*;
+        match s {
+            "and" => Ok(And),
+            "class" => Ok(Class),
+            "else" => Ok(Else),
+            "false" => Ok(False),
+            "for" => Ok(For),
+            "fun" => Ok(Fn),
+            "if" => Ok(If),
+            "nil" => Ok(Nil),
+            "or" => Ok(Or),
+            "print" => Ok(Print),
+            "return" => Ok(Return),
+            "super" => Ok(Super),
+            "this" => Ok(This),
+            "true" => Ok(True),
+            "var" => Ok(Var),
+            "while" => Ok(While),
+            _ => Err(()),
+        }
+    }
+}
+
 pub fn build_lexemes_map(list: &[(&str, TokenType)]) -> HashMap<String, TokenType> {
     HashMap::from_iter(list.iter().map(|n| (n.0.to_owned(), n.1.clone())))
 }
@@ -165,5 +249,25 @@ mod tests {
     fn test_token_literal_number_float() {
         let literal = TokenLiteral::Number(42.42);
         assert_eq!(literal.to_string(), "42.42");
+    }
+
+    #[test]
+    fn test_keyword_from_str_valid() {
+        assert_eq!("while".parse::<Keyword>(), Ok(Keyword::While));
+    }
+
+    #[test]
+    fn test_keyword_from_str_unknown() {
+        assert_eq!("foo".parse::<Keyword>(), Err(()));
+    }
+
+    #[test]
+    fn test_keyword_from_str_case_sensitive() {
+        assert_eq!("WHILE".parse::<Keyword>(), Err(()));
+    }
+
+    #[test]
+    fn test_keyword_from_str_empty() {
+        assert_eq!("".parse::<Keyword>(), Err(()));
     }
 }

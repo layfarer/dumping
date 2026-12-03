@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::iter::Peekable;
 use std::str::Chars;
 
-use crate::lexer::token::{Token, TokenError, TokenLiteral, TokenResult, TokenType};
+use crate::lexer::token::{Keyword, Token, TokenError, TokenLiteral, TokenResult, TokenType};
 
 pub struct Tokenizer<'a> {
     pub iter: Peekable<Chars<'a>>,
@@ -133,6 +133,14 @@ impl<'a> Tokenizer<'a> {
                 Some(v) if v.is_ascii_alphanumeric() || v == '_' => lexeme.push(v),
                 _ => break,
             }
+        }
+
+        if let Ok(kw) = lexeme.parse::<Keyword>() {
+            return Some(Ok(Token {
+                ttype: TokenType::Reserved(kw),
+                lexeme,
+                literal: TokenLiteral::Null,
+            }));
         }
 
         Some(Ok(Token {
@@ -578,6 +586,27 @@ mod tests {
             }))
         )
     }
+
+    #[test]
+    fn test_identifier_reserved_word() {
+        let mut t = Tokenizer {
+            iter: "while".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: build_lexemes_map(&[("==", TokenType::EqualEqual)]),
+        };
+        t.advance();
+        assert_eq!(
+            t.identifier(),
+            Some(Ok(Token {
+                ttype: TokenType::Reserved(Keyword::While),
+                lexeme: Keyword::While.to_string().to_lowercase(),
+                literal: TokenLiteral::Null,
+            }))
+        )
+    }
 }
 
 #[cfg(test)]
@@ -859,6 +888,32 @@ mod iterator_tests {
             [Ok(Token {
                 ttype: TokenType::Identifier,
                 lexeme: "foo".to_string(),
+                literal: TokenLiteral::Null
+            })]
+        );
+    }
+
+    #[test]
+    fn test_reserved_word() {
+        let mut t = Tokenizer {
+            iter: "for".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+
+        let mut result = Vec::new();
+        for tok in &mut t {
+            result.push(tok);
+        }
+        assert_eq!(
+            result,
+            [Ok(Token {
+                ttype: TokenType::Reserved(Keyword::For),
+                lexeme: Keyword::For.to_string().to_lowercase(),
                 literal: TokenLiteral::Null
             })]
         );
