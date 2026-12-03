@@ -9,3 +9,7 @@ public/bundle.css*
 
 # TypeScript
 *.tsbuildinfo
+
+# Misc
+favicon*
+apple-touch-icon.png
