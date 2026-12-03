@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # deployment/run_deployment.sh
-# Provision the production infrastructure (EC2 + private RDS) with OpenTofu, then deploy
+# Provision the production infrastructure (ALB + ACM, EC2, private RDS) with OpenTofu, then deploy
 # the images that builds/publish_images.sh pushed to Docker Hub, using Docker Compose.
 #
 # Usage:  ./run_deployment.sh [--yes]
@@ -8,6 +8,7 @@
 # Config: deployment/.env.production (copy .env.production.example). Override its path with ENV_FILE.
 # Safe to re-run: it applies infrastructure changes, refreshes the config, pulls images, and
 # recreates only the containers whose image or configuration changed.
+# DOMAIN_NAME must match an ISSUED ACM certificate in the same region as the load balancer.
 
 set -euo pipefail
 
@@ -22,12 +23,12 @@ die() {
 AUTO_APPROVE=0
 while (($#)); do
   case "$1" in
-    --yes) AUTO_APPROVE=1 ;;
-    -h | --help)
-      sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
-      exit 0
-      ;;
-    *) die "unknown option: $1 (try --help)" ;;
+  --yes) AUTO_APPROVE=1 ;;
+  -h | --help)
+    sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  *) die "unknown option: $1 (try --help)" ;;
   esac
   shift
 done
@@ -38,7 +39,7 @@ ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/.env.production}"
 
 # Parse KEY=value lines instead of `source`-ing the file, so it is never executed as shell code.
 # Only the keys below are accepted; "$HOME" and a leading "~/" are expanded in values.
-allowed_keys=" DOCKERHUB_USER DOCKERHUB_TOKEN IMAGE_TAG JWT_SECRET REDIS_PASSWORD DB_USERNAME DB_PASSWORD AWS_REGION SSH_CIDR SSH_KEY_PATH TF_BIN "
+allowed_keys=" DOCKERHUB_USER DOCKERHUB_TOKEN IMAGE_TAG JWT_SECRET REDIS_PASSWORD DB_USERNAME DB_PASSWORD APP_DB_PASSWORD DOMAIN_NAME AWS_REGION SSH_CIDR SSH_KEY_PATH TF_BIN "
 line_no=0
 re_line='^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=(.*)$'
 while IFS= read -r line || [[ -n "$line" ]]; do
@@ -62,7 +63,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   fi
 done <"$ENV_FILE"
 
-for name in DOCKERHUB_USER JWT_SECRET REDIS_PASSWORD DB_USERNAME DB_PASSWORD; do
+for name in DOCKERHUB_USER JWT_SECRET REDIS_PASSWORD DB_USERNAME DB_PASSWORD APP_DB_PASSWORD DOMAIN_NAME; do
   [[ -n "${!name:-}" ]] || die "$name is empty in $ENV_FILE"
 done
 
@@ -73,12 +74,15 @@ re_jwt='^[A-Za-z0-9+/=_.~-]{32,}$'
 re_redis='^[A-Za-z0-9_.~-]{16,}$'
 re_dbpw='^[A-Za-z0-9_.~-]{12,128}$'
 re_dbuser='^[a-zA-Z][a-zA-Z0-9_]{0,29}$'
+re_domain='^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$'
 [[ "$DOCKERHUB_USER" =~ $re_user ]] || die "DOCKERHUB_USER must be 4-30 lowercase letters/digits"
 [[ "$IMAGE_TAG" =~ $re_tag ]] || die "IMAGE_TAG is not a valid Docker tag: $IMAGE_TAG"
 [[ "$JWT_SECRET" =~ $re_jwt ]] || die "JWT_SECRET needs >= 32 characters from A-Za-z0-9+/=_.~- (try: openssl rand -hex 32)"
 [[ "$REDIS_PASSWORD" =~ $re_redis ]] || die "REDIS_PASSWORD needs >= 16 characters from A-Za-z0-9_.~- (try: openssl rand -hex 24)"
 [[ "$DB_PASSWORD" =~ $re_dbpw ]] || die "DB_PASSWORD needs 12-128 characters from A-Za-z0-9_.~- (try: openssl rand -hex 16)"
+[[ "$APP_DB_PASSWORD" =~ $re_dbpw ]] || die "APP_DB_PASSWORD needs 12-128 characters from A-Za-z0-9_.~- (try: openssl rand -hex 16)"
 [[ "$DB_USERNAME" =~ $re_dbuser ]] || die "DB_USERNAME must start with a letter; letters, digits and _ only"
+[[ "$DOMAIN_NAME" =~ $re_domain ]] || die "DOMAIN_NAME is not a valid lowercase domain name: $DOMAIN_NAME"
 
 KEY="${SSH_KEY_PATH:-$HOME/.ssh/keys/rwp_remotebuild.pem}"
 [[ -r "$KEY" ]] || die "SSH key is missing or unreadable: $KEY"
@@ -101,21 +105,25 @@ echo "Allowing SSH from $SSH_CIDR"
 export TF_VAR_ssh_cidr="$SSH_CIDR"
 export TF_VAR_db_username="$DB_USERNAME"
 export TF_VAR_db_password="$DB_PASSWORD"
+export TF_VAR_domain_name="$DOMAIN_NAME"
 if [[ -n "${AWS_REGION:-}" ]]; then
   export TF_VAR_aws_region="$AWS_REGION"
 fi
 
 # --- 2. Provision ---------------------------------------------------------------
 REMOTE_ENV=""
+REMOTE_BOOTSTRAP_ENV=""
 cleanup() {
-  rm -f -- tfplan ${REMOTE_ENV:+"$REMOTE_ENV"}
+  rm -f -- tfplan
+  [[ -z "$REMOTE_ENV" ]] || rm -f -- "$REMOTE_ENV"
+  [[ -z "$REMOTE_BOOTSTRAP_ENV" ]] || rm -f -- "$REMOTE_BOOTSTRAP_ENV"
 }
 trap cleanup EXIT
 
 "$TF_BIN" init -input=false
 "$TF_BIN" plan -input=false -out=tfplan
 
-if ((!AUTO_APPROVE)); then
+if ((! AUTO_APPROVE)); then
   read -r -p "Apply this plan? (a new RDS instance can take ~10 minutes) [y/N] " answer
   [[ "$answer" == "y" || "$answer" == "Y" ]] || die "cancelled; nothing was applied"
 fi
@@ -123,9 +131,11 @@ fi
 
 IP_ADDRESS="$("$TF_BIN" output -raw ec2_public_ip)"
 DB_HOST="$("$TF_BIN" output -raw db_address)"
-[[ -n "$IP_ADDRESS" && -n "$DB_HOST" ]] || die "missing outputs from $TF_BIN (ec2_public_ip / db_address)"
-echo "Server IP: $IP_ADDRESS"
-echo "Database:  $DB_HOST"
+ALB_DNS="$("$TF_BIN" output -raw alb_dns_name)"
+[[ -n "$IP_ADDRESS" && -n "$DB_HOST" && -n "$ALB_DNS" ]] || die "missing outputs from $TF_BIN (ec2_public_ip / db_address / alb_dns_name)"
+echo "Server IP:    $IP_ADDRESS"
+echo "Database:     $DB_HOST"
+echo "Load balancer: $ALB_DNS"
 
 REMOTE="$REMOTE_USER@$IP_ADDRESS"
 SSH_OPTS=(
@@ -147,29 +157,41 @@ done
 echo "SSH is up"
 
 # --- 3. Build the server-side .env ----------------------------------------------
-# Passwords are restricted to URL-safe characters, and the DB password is still
+# Passwords are restricted to URL-safe characters, and the application password is still
 # percent-encoded for the connection URL as a second line of defence.
+# The application connects as the least-privilege role `todo_app`; the RDS master user is only
+# used by init-databases.sql (PGPASSWORD / DB_USERNAME below).
 umask 077
 REMOTE_ENV="$(mktemp)"
-ENCODED_DB_PASSWORD="$(jq -rn --arg p "$DB_PASSWORD" '$p | @uri')"
+REMOTE_BOOTSTRAP_ENV="$(mktemp)"
+ENCODED_APP_PASSWORD="$(jq -rn --arg p "$APP_DB_PASSWORD" '$p | @uri')"
+
+# Runtime environment: only credentials needed by the application
 cat >"$REMOTE_ENV" <<EOF
 DOCKERHUB_USER=$DOCKERHUB_USER
 IMAGE_TAG=$IMAGE_TAG
 JWT_SECRET=$JWT_SECRET
 REDIS_PASSWORD=$REDIS_PASSWORD
-TO_DO_DB_URL=postgres://$DB_USERNAME:$ENCODED_DB_PASSWORD@$DB_HOST:5432/to_do
-AUTH_DB_URL=postgres://$DB_USERNAME:$ENCODED_DB_PASSWORD@$DB_HOST:5432/auth
+TO_DO_DB_URL=postgres://todo_app:$ENCODED_APP_PASSWORD@$DB_HOST:5432/to_do?sslmode=require
+AUTH_DB_URL=postgres://todo_app:$ENCODED_APP_PASSWORD@$DB_HOST:5432/auth?sslmode=require
+EOF
+
+# Temporary bootstrap environment: master credentials stay out of runtime .env
+cat >"$REMOTE_BOOTSTRAP_ENV" <<EOF
 DB_HOST=$DB_HOST
 DB_USERNAME=$DB_USERNAME
 PGPASSWORD=$DB_PASSWORD
+APP_DB_PASSWORD=$APP_DB_PASSWORD
 EOF
 
 # --- 4. Upload configuration ---------------------------------------------------
 echo "Uploading configuration"
 ssh "${SSH_OPTS[@]}" "$REMOTE" 'install -d -m 700 "$HOME/app"'
 scp "${SSH_OPTS[@]}" "$REMOTE_ENV" "$REMOTE:app/.env"
-scp "${SSH_OPTS[@]}" docker-compose.yml nginx.conf init-databases.sql "$REMOTE:app/"
-ssh "${SSH_OPTS[@]}" "$REMOTE" 'chmod 600 "$HOME/app/.env"'
+scp "${SSH_OPTS[@]}" "$REMOTE_BOOTSTRAP_ENV" "$REMOTE:app/.env.bootstrap"
+scp "${SSH_OPTS[@]}" compose.yaml nginx.conf init-databases.sql "$REMOTE:app/"
+ssh "${SSH_OPTS[@]}" "$REMOTE" \
+  'chmod 600 "$HOME/app/.env" "$HOME/app/.env.bootstrap"'
 
 # Only needed when the Docker Hub repositories are private. The token travels over stdin.
 if [[ -n "${DOCKERHUB_TOKEN:-}" ]]; then
@@ -191,12 +213,15 @@ done
 [[ -f "$HOME/output.txt" ]] || { echo "error: setup marker never appeared" >&2; exit 1; }
 
 cd "$HOME/app"
+trap 'sudo rm -f "$HOME/app/.env.bootstrap"' EXIT
 
-# RDS only creates `to_do`; create `auth` too. PGPASSWORD/DB_HOST/DB_USERNAME come from .env.
+# RDS only creates `to_do`; create `auth` and the `todo_app` role too. PGPASSWORD, DB_HOST,
+# DB_USERNAME and APP_DB_PASSWORD come from .env.bootstrap
 for attempt in $(seq 1 10); do
-  if sudo docker run --rm --env-file .env -v "$PWD/init-databases.sql:/init.sql:ro" \
-      postgres:17-alpine \
-      sh -c 'psql -h "$DB_HOST" -U "$DB_USERNAME" -d to_do -v ON_ERROR_STOP=1 -f /init.sql'; then
+  if sudo docker run --rm --env-file .env.bootstrap \
+      -v "$PWD/init-databases.sql:/init.sql:ro" \
+      postgres:18-alpine \
+      sh -c 'psql -h "$DB_HOST" -U "$DB_USERNAME" -d to_do -v ON_ERROR_STOP=1 -v app_pw="$APP_DB_PASSWORD" -f /init.sql'; then
     break
   fi
   [[ "$attempt" -lt 10 ]] || { echo "error: could not reach the database" >&2; exit 1; }
@@ -204,17 +229,20 @@ for attempt in $(seq 1 10); do
   sleep 10
 done
 
+sudo rm -f .env.bootstrap
 sudo docker compose pull
 sudo docker compose up -d --remove-orphans
 sudo docker compose ps
 EOF
 
 # --- 6. Health check ---------------------------------------------------------------
-echo "Waiting for the application to answer on http://$IP_ADDRESS/healthz"
+# The web server's security group only accepts traffic from the load balancer, so the check goes
+# through the ALB. -k: we connect by the ALB's own hostname, which the certificate does not cover.
+echo "Waiting for https://$ALB_DNS/healthz (the ALB target has to turn healthy)"
 attempts=0
-until curl -fsS --max-time 5 "http://$IP_ADDRESS/healthz" >/dev/null 2>&1; do
+until curl -kfsS --max-time 5 "https://$ALB_DNS/healthz" >/dev/null 2>&1; do
   attempts=$((attempts + 1))
-  if ((attempts >= 30)); then
+  if ((attempts >= 40)); then
     echo "error: the application did not become healthy." >&2
     echo "  Logs: ssh -i $KEY $REMOTE 'cd app && sudo docker compose logs --tail=100'" >&2
     exit 1
@@ -225,8 +253,9 @@ done
 cat <<EOF
 
 Deployment finished.
-  App:          http://$IP_ADDRESS/
-  Create user:  INGRESS_URL=http://$IP_ADDRESS ./scripts/create_user you@example.com
+  DNS:          point $DOMAIN_NAME  ->  $ALB_DNS   (CNAME, or a Route 53 alias record)
+  App:          https://$DOMAIN_NAME/
+  Create user:  INGRESS_URL=https://$DOMAIN_NAME ./scripts/create_user you@example.com
   Logs:         ssh -i $KEY $REMOTE 'cd app && sudo docker compose logs -f'
-  Tear down:    ./scripts/deployment_cleanup.sh --prod
+  Tear down:    DOMAIN_NAME=$DOMAIN_NAME ./scripts/deployment_cleanup.sh --prod
 EOF
