@@ -57,6 +57,36 @@ impl<'a> Tokenizer<'a> {
             literal: "null".to_string(),
         }))
     }
+
+    fn string(&mut self) -> Option<TokenResult> {
+        let c = self.current_character?;
+        if c != '"' {
+            return None;
+        }
+        let mut s = c.to_string();
+        loop {
+            self.advance();
+            match self.current_character {
+                Some(v) => {
+                    s.push(v);
+                    if v == '"' {
+                        return Some(Ok(Token {
+                            ttype: TokenType::String,
+                            lexeme: s.clone(),
+                            literal: s.trim_matches('"').to_owned(),
+                        }));
+                    }
+                }
+                None => {
+                    self.errors = true;
+                    return Some(Err(TokenError {
+                        message: "Unterminated string.".to_string(),
+                        line: self.current_line,
+                    }));
+                }
+            }
+        }
+    }
 }
 
 impl<'a> Iterator for Tokenizer<'a> {

@@ -38,7 +38,6 @@ pub enum TokenType {
     Dot,
     Semicolon,
     Slash,
-    Comment,
     Newline,
     Whitespace,
 
@@ -60,6 +59,9 @@ pub enum TokenType {
     Plus,
     Minus,
     Star,
+
+    Comment,
+    String,
 }
 
 impl fmt::Display for TokenType {
@@ -70,7 +72,6 @@ impl fmt::Display for TokenType {
             Dot => "DOT",
             Semicolon => "SEMICOLON",
             Slash => "SLASH",
-            Comment => "COMMENT",
             Newline => "NEWLINE",
             Whitespace => "WHITESPACE",
 
@@ -92,6 +93,9 @@ impl fmt::Display for TokenType {
             Plus => "PLUS",
             Minus => "MINUS",
             Star => "STAR",
+
+            Comment => "COMMENT",
+            String => "STRING",
         };
         write!(f, "{name}")
     }
