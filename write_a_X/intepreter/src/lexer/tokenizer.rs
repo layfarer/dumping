@@ -73,6 +73,7 @@ impl<'a> Iterator for Tokenizer<'a> {
         self.errors = true;
         Some(Err(TokenError {
             message: format!("Unexpected character: {current}"),
+            line: self.current_line,
         }))
     }
 }
@@ -131,8 +132,8 @@ mod tests {
         assert!(token.is_some_and(|res| res.is_ok_and(|tok| tok
             == Token {
                 ttype: TokenType::Comma,
-                lexeme: String::from(","),
-                literal: String::from("null"),
+                lexeme: ",".to_string(),
+                literal: "null".to_string(),
             })))
     }
 
@@ -233,18 +234,18 @@ mod iterator_tests {
             [
                 Ok(Token {
                     ttype: TokenType::Comma,
-                    lexeme: String::from(","),
-                    literal: String::from("null"),
+                    lexeme: ",".to_string(),
+                    literal: "null".to_string(),
                 }),
                 Ok(Token {
                     ttype: TokenType::LParen,
-                    lexeme: String::from("("),
-                    literal: String::from("null")
+                    lexeme: "(".to_string(),
+                    literal: "null".to_string()
                 }),
                 Ok(Token {
                     ttype: TokenType::Plus,
-                    lexeme: String::from("+"),
-                    literal: String::from("null")
+                    lexeme: "+".to_string(),
+                    literal: "null".to_string()
                 }),
             ]
         );
@@ -277,16 +278,17 @@ mod iterator_tests {
             [
                 Ok(Token {
                     ttype: TokenType::Comma,
-                    lexeme: String::from(","),
-                    literal: String::from("null"),
+                    lexeme: ",".to_string(),
+                    literal: "null".to_string(),
                 }),
                 Err(TokenError {
-                    message: "Unexpected character: @".to_string()
+                    message: "Unexpected character: @".to_string(),
+                    line: 1,
                 }),
                 Ok(Token {
                     ttype: TokenType::Plus,
-                    lexeme: String::from("+"),
-                    literal: String::from("null")
+                    lexeme: "+".to_string(),
+                    literal: "null".to_string()
                 }),
             ]
         );

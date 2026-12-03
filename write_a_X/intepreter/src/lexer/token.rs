@@ -113,11 +113,12 @@ impl fmt::Display for Token {
 #[derive(Debug, PartialEq, Eq)]
 pub struct TokenError {
     pub message: String,
+    pub line: u16,
 }
 
 impl fmt::Display for TokenError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "[line 1] error: {}", self.message)
+        write!(f, "[line {}] error: {}", self.line, self.message)
     }
 }
 
