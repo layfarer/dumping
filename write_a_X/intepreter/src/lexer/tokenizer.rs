@@ -94,7 +94,7 @@ impl<'a> Tokenizer<'a> {
     fn number(&mut self) -> Option<TokenResult> {
         let first = self.current_character.filter(char::is_ascii_digit)?;
 
-        let mut lexeme = String::from(first);
+        let mut lexeme = first.to_string();
         let mut seen_dot = false;
 
         loop {
@@ -119,6 +119,28 @@ impl<'a> Tokenizer<'a> {
             literal: TokenLiteral::Number(value),
         }))
     }
+
+    fn identifier(&mut self) -> Option<TokenResult> {
+        let c = self.current_character?;
+        if !c.is_ascii_alphabetic() && c != '_' {
+            return None;
+        }
+        let mut lexeme = c.to_string();
+
+        loop {
+            self.advance();
+            match self.current_character {
+                Some(v) if v.is_ascii_alphanumeric() || v == '_' => lexeme.push(v),
+                _ => break,
+            }
+        }
+
+        Some(Ok(Token {
+            ttype: TokenType::Identifier,
+            lexeme,
+            literal: TokenLiteral::Null,
+        }))
+    }
 }
 
 impl<'a> Iterator for Tokenizer<'a> {
@@ -127,7 +149,8 @@ impl<'a> Iterator for Tokenizer<'a> {
     fn next(&mut self) -> Option<Self::Item> {
         let current = self.current_character?;
 
-        self.number()
+        self.identifier()
+            .or_else(|| self.number())
             .or_else(|| self.string())
             .or_else(|| self.multi_character_token())
             .or_else(|| self.single_character_token())
@@ -465,6 +488,96 @@ mod tests {
             }))
         )
     }
+
+    #[test]
+    fn test_identifier_no_current_character() {
+        let mut t = Tokenizer {
+            iter: "foo".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        assert!(t.identifier().is_none());
+    }
+
+    #[test]
+    fn test_identifier_no_letter_or_underscore() {
+        let mut t = Tokenizer {
+            iter: "(".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert!(t.identifier().is_none());
+    }
+
+    #[test]
+    fn test_identifier_all_letters() {
+        let mut t = Tokenizer {
+            iter: "foo".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.identifier(),
+            Some(Ok(Token {
+                ttype: TokenType::Identifier,
+                lexeme: "foo".to_string(),
+                literal: TokenLiteral::Null,
+            }))
+        )
+    }
+
+    #[test]
+    fn test_identifier_start_with_underscore() {
+        let mut t = Tokenizer {
+            iter: "_foo".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.identifier(),
+            Some(Ok(Token {
+                ttype: TokenType::Identifier,
+                lexeme: "_foo".to_string(),
+                literal: TokenLiteral::Null,
+            }))
+        )
+    }
+
+    #[test]
+    fn test_identifier_can_contain_digits() {
+        let mut t = Tokenizer {
+            iter: "foo8".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+        assert_eq!(
+            t.identifier(),
+            Some(Ok(Token {
+                ttype: TokenType::Identifier,
+                lexeme: "foo8".to_string(),
+                literal: TokenLiteral::Null,
+            }))
+        )
+    }
 }
 
 #[cfg(test)]
@@ -722,6 +835,32 @@ mod iterator_tests {
                     literal: TokenLiteral::Number(3.0),
                 }),
             ]
+        );
+    }
+
+    #[test]
+    fn test_identifier() {
+        let mut t = Tokenizer {
+            iter: "foo".chars().peekable(),
+            current_character: None,
+            current_line: 1,
+            errors: false,
+            sc_lexemes: HashMap::new(),
+            mc_lexemes: HashMap::new(),
+        };
+        t.advance();
+
+        let mut result = Vec::new();
+        for tok in &mut t {
+            result.push(tok);
+        }
+        assert_eq!(
+            result,
+            [Ok(Token {
+                ttype: TokenType::Identifier,
+                lexeme: "foo".to_string(),
+                literal: TokenLiteral::Null
+            })]
         );
     }
 }

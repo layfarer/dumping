@@ -75,6 +75,7 @@ pub enum TokenType {
     Comment,
     String,
     Number,
+    Identifier,
 }
 
 impl fmt::Display for TokenType {
@@ -110,6 +111,7 @@ impl fmt::Display for TokenType {
             Comment => "COMMENT",
             String => "STRING",
             Number => "NUMBER",
+            Identifier => "IDENTIFIER",
         };
         write!(f, "{name}")
     }
