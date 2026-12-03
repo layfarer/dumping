@@ -2,7 +2,10 @@ use std::collections::HashMap;
 use std::iter::Peekable;
 use std::str::Chars;
 
-use crate::lexer::token::{Keyword, Token, TokenError, TokenLiteral, TokenResult, TokenType};
+use crate::lexer::token::{
+    Keyword, MULTI_CHARACTER_LEXEMES, SINGLE_CHARACTER_LEXEMES, Token, TokenError, TokenLiteral,
+    TokenResult, TokenType, build_lexemes_map,
+};
 
 pub struct Tokenizer<'a> {
     pub iter: Peekable<Chars<'a>>,
@@ -172,6 +175,30 @@ impl<'a> Iterator for Tokenizer<'a> {
                 }))
             })
     }
+}
+
+pub fn tokenize(chars: Peekable<Chars>) -> Vec<TokenResult> {
+    let mut t = Tokenizer {
+        iter: chars,
+        current_character: None,
+        current_line: 1,
+        errors: false,
+        sc_lexemes: build_lexemes_map(SINGLE_CHARACTER_LEXEMES),
+        mc_lexemes: build_lexemes_map(MULTI_CHARACTER_LEXEMES),
+    };
+    t.advance();
+
+    let mut results: Vec<TokenResult> = t
+        .filter(|item| !matches!(item, Ok(token) if token.ttype.is_trivia()))
+        .collect();
+
+    results.push(Ok(Token {
+        ttype: TokenType::Eof,
+        lexeme: "".to_string(),
+        literal: TokenLiteral::Null,
+    }));
+
+    results
 }
 
 #[cfg(test)]
@@ -595,14 +622,14 @@ mod tests {
             current_line: 1,
             errors: false,
             sc_lexemes: HashMap::new(),
-            mc_lexemes: build_lexemes_map(&[("==", TokenType::EqualEqual)]),
+            mc_lexemes: HashMap::new(),
         };
         t.advance();
         assert_eq!(
             t.identifier(),
             Some(Ok(Token {
                 ttype: TokenType::Reserved(Keyword::While),
-                lexeme: Keyword::While.to_string().to_lowercase(),
+                lexeme: Keyword::While.lexeme(),
                 literal: TokenLiteral::Null,
             }))
         )
@@ -913,9 +940,49 @@ mod iterator_tests {
             result,
             [Ok(Token {
                 ttype: TokenType::Reserved(Keyword::For),
-                lexeme: Keyword::For.to_string().to_lowercase(),
+                lexeme: Keyword::For.lexeme(),
                 literal: TokenLiteral::Null
             })]
+        );
+    }
+}
+
+#[cfg(test)]
+mod tokenize_tests {
+    use super::*;
+
+    #[test]
+    fn test_tokenize() {
+        let results: Vec<TokenResult> = tokenize("for(==)".chars().peekable());
+        assert_eq!(
+            results,
+            [
+                Ok(Token {
+                    ttype: TokenType::Reserved(Keyword::For),
+                    lexeme: "for".to_string(),
+                    literal: TokenLiteral::Null,
+                }),
+                Ok(Token {
+                    ttype: TokenType::LParen,
+                    lexeme: "(".to_string(),
+                    literal: TokenLiteral::Null,
+                }),
+                Ok(Token {
+                    ttype: TokenType::EqualEqual,
+                    lexeme: "==".to_string(),
+                    literal: TokenLiteral::Null,
+                }),
+                Ok(Token {
+                    ttype: TokenType::RParen,
+                    lexeme: ")".to_string(),
+                    literal: TokenLiteral::Null,
+                }),
+                Ok(Token {
+                    ttype: TokenType::Eof,
+                    lexeme: "".to_string(),
+                    literal: TokenLiteral::Null,
+                }),
+            ]
         );
     }
 }

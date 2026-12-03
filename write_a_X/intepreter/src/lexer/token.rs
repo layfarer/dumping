@@ -72,7 +72,6 @@ pub enum TokenType {
     Slash,
     Newline,
     Whitespace,
-
     Bang,
 
     Equal,
@@ -97,6 +96,13 @@ pub enum TokenType {
     Number,
     Identifier,
     Reserved(Keyword),
+    Eof,
+}
+
+impl TokenType {
+    pub const fn is_trivia(&self) -> bool {
+        matches!(self, Self::Comment | Self::Newline | Self::Whitespace)
+    }
 }
 
 impl fmt::Display for TokenType {
@@ -109,7 +115,6 @@ impl fmt::Display for TokenType {
             Slash => "SLASH",
             Newline => "NEWLINE",
             Whitespace => "WHITESPACE",
-
             Bang => "BANG",
 
             Equal => "EQUAL",
@@ -134,6 +139,7 @@ impl fmt::Display for TokenType {
             Number => "NUMBER",
             Identifier => "IDENTIFIER",
             Reserved(kw) => &kw.to_string(),
+            Eof => "EOF",
         };
         write!(f, "{name}")
     }
@@ -201,6 +207,11 @@ impl Keyword {
             .find(|(_, k)| k == self)
             .map(|(s, _)| *s)
             .expect("Keyword missing from KEYWORDS list")
+    }
+
+    #[cfg(test)]
+    pub fn lexeme(&self) -> String {
+        self.as_str().to_string()
     }
 }
 

@@ -2,10 +2,7 @@ mod lexer;
 
 use std::{env, fs, process};
 
-use crate::lexer::{
-    token::{MULTI_CHARACTER_LEXEMES, SINGLE_CHARACTER_LEXEMES, TokenType, build_lexemes_map},
-    tokenizer::Tokenizer,
-};
+use crate::lexer::tokenizer::tokenize;
 
 fn main() {
     let args: Vec<_> = env::args().collect();
@@ -23,31 +20,21 @@ fn main() {
                 eprintln!("failed to read file {filename}");
                 String::new()
             });
+            let mut errors = false;
+            let results = tokenize(file_content.chars().peekable());
 
-            let mut tokenizer = Tokenizer {
-                iter: file_content.chars().peekable(),
-                current_character: None,
-                current_line: 1,
-                errors: false,
-                sc_lexemes: build_lexemes_map(SINGLE_CHARACTER_LEXEMES),
-                mc_lexemes: build_lexemes_map(MULTI_CHARACTER_LEXEMES),
-            };
-            tokenizer.advance();
-
-            for token in &mut tokenizer {
-                match token {
-                    Ok(tok) => match tok.ttype {
-                        TokenType::Comment | TokenType::Whitespace | TokenType::Newline => continue,
-                        _ => println!("{tok}"),
-                    },
-                    Err(e) => eprintln!("{e}"),
+            for res in results {
+                match res {
+                    Ok(tok) => println!("{tok}"),
+                    Err(e) => {
+                        eprintln!("{e}");
+                        errors = true;
+                    }
                 }
             }
-            if tokenizer.errors {
-                process::exit(1);
+            if errors {
+                process::exit(65);
             }
-
-            println!("EOF null");
         }
         _ => eprintln!("Unknown command: {command}"),
     }
