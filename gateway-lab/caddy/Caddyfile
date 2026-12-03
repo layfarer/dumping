@@ -1,0 +1,8 @@
+:80 {
+	reverse_proxy app1:3000 app2:3000 app3:3000 {
+		lb_policy round_robin # Other options: least_conn, ip_hash, random
+		health_uri /health # ACTIVE health check: Caddy pings automatically
+		health_interval 5s
+	}
+	# caddy sets X-Forwarded-For itself (caddy rate limit needs a separate plugin)
+}
