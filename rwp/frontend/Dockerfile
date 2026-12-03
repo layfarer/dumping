@@ -1,12 +1,12 @@
 # frontend/Dockerfile
-ARG BUN_VERSION=1
+ARG BUN_VERSION=1.4.4
 FROM oven/bun:${BUN_VERSION} AS bun
 
 FROM rust:1.100-bookworm AS build
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx
-RUN cargo install wasm-pack
+RUN cargo install wasm-pack --locked --version 0.15.1
 
 WORKDIR /app
 COPY . .
