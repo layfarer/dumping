@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import "./App.css";
 
 import init, {
-	rust_generate_button_text,
+  rust_generate_button_text,
 } from "../rust-interface/pkg/rust_interface.js";
 import getAll from "./api/get";
 import logoutSession from "./api/logout";
@@ -15,177 +15,196 @@ import { ToDoItem } from "./components/ToDoItem";
 import type { ToDoItems } from "./interfaces/toDoItems";
 
 const App = () => {
-	const [data, setData] = useState<ToDoItems | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [notice, setNotice] = useState<string | null>(null);
-	const [wasmReady, setWasmReady] = useState(false);
-	const [loggedin, setLoggedin] = useState<boolean>(
-		localStorage.getItem("token") !== null,
-	);
+  const [data, setData] = useState<ToDoItems | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [wasmReady, setWasmReady] = useState(false);
+  const [loggedin, setLoggedin] = useState<boolean>(
+    localStorage.getItem("token") !== null,
+  );
 
-	function setToken(token: string) {
-		localStorage.setItem("token", token);
-		setLoggedin(true);
-	}
+  function setToken(token: string) {
+    localStorage.setItem("token", token);
+    setLoggedin(true);
+  }
 
-	function handleUnauthorized() {
-		localStorage.removeItem("token");
-		setData(null);
-		setError(null);
-		setLoggedin(false);
-	}
+  function handleUnauthorized() {
+    localStorage.removeItem("token");
+    setData(null);
+    setError(null);
+    setLoggedin(false);
+  }
 
-	async function handleLogout() {
-		const response = await logoutSession();
-		if ("error" in response) {
-			alert(`Logout failed: ${response.error}`);
-			return;
-		}
+  async function handleLogout() {
+    const response = await logoutSession();
+    if ("error" in response) {
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
 
-		localStorage.removeItem("token");
-		setData(null);
-		setError(null);
-		setLoggedin(false);
-	}
+      alert(`Logout failed: ${response.error}`);
+      return;
+    }
 
-	// Effect 1: initialize WASM once, independent of login state
-	useEffect(() => {
-		let cancelled = false;
+    localStorage.removeItem("token");
+    setData(null);
+    setError(null);
+    setLoggedin(false);
+  }
 
-		const initWasm = async () => {
-			try {
-				await init();
-				if (cancelled) return;
-				setWasmReady(true);
-			} catch (e) {
-				if (cancelled) return;
-				console.error("Application initialization error:", e);
-				setError("Failed to initialize application");
-			}
-		};
+  // Effect 1: initialize WASM once, independent of login state
+  useEffect(() => {
+    let cancelled = false;
 
-		initWasm();
+    const initWasm = async () => {
+      try {
+        await init();
+        if (cancelled) return;
+        setWasmReady(true);
+      } catch (e) {
+        if (cancelled) return;
+        console.error("Application initialization error:", e);
+        setError("Failed to initialize application");
+      }
+    };
 
-		return () => {
-			cancelled = true;
-		};
-	}, []);
+    initWasm();
 
-	// Effect 2: fetch data only when WASM is ready AND the user is logged in
-	useEffect(() => {
-		if (!wasmReady || !loggedin) return;
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-		let cancelled = false;
+  // Effect 2: fetch data only when WASM is ready AND the user is logged in
+  useEffect(() => {
+    if (!wasmReady || !loggedin) return;
 
-		const fetchData = async () => {
-			try {
-				const response = await getAll();
-				if (cancelled) return;
+    let cancelled = false;
 
-				if ("error" in response) {
-					if (response.status === 401) {
-						handleUnauthorized();
-						return;
-					}
-					setError(response.error);
-					return;
-				}
+    const fetchData = async () => {
+      try {
+        const response = await getAll();
+        if (cancelled) return;
 
-				setData(response.data);
-				setError(null);
-			} catch (e) {
-				if (cancelled) return;
-				console.error("Fetch error: ", e);
-				setError("Failed to fetch data");
-			}
-		};
+        if ("error" in response) {
+          if (response.status === 401) {
+            handleUnauthorized();
+            return;
+          }
+          setError(response.error);
+          return;
+        }
 
-		fetchData();
+        setData(response.data);
+        setError(null);
+      } catch (e) {
+        if (cancelled) return;
+        console.error("Fetch error: ", e);
+        setError("Failed to fetch data");
+      }
+    };
 
-		return () => {
-			cancelled = true;
-		};
-	}, [wasmReady, loggedin]);
+    fetchData();
 
-	function reRenderItems(response: ApiResult<ToDoItems>) {
-		if ("error" in response) {
-			if (response.status === 401) {
-				handleUnauthorized();
-				return;
-			}
-			setNotice(response.error);
-			return;
-		}
+    return () => {
+      cancelled = true;
+    };
+  }, [wasmReady, loggedin]);
 
-		setData(response.data);
-		setNotice(null);
-		setError(null);
-	}
+  function reRenderItems(response: ApiResult<ToDoItems>) {
+    if ("error" in response) {
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      setNotice(response.error);
+      return;
+    }
 
-	function renderList(
-		heading: string,
-		items: ToDoItems["pending"],
-		emptyMessage: string,
-	) {
-		return (
-			<>
-				<h1>{heading}</h1>
-				<div>
-					{items.length === 0 ? (
-						<p className="emptyState">{emptyMessage}</p>
-					) : items.map((item) => (
-						<ToDoItem
-							key={item.id}
-							id={item.id}
-							title={item.title}
-							status={item.status}
-							buttonMessage={rust_generate_button_text(item.status)}
-							passBackResponse={reRenderItems}
-						/>
-					))}
-				</div>
-			</>
-		);
-	}
+    setData(response.data);
+    setNotice(null);
+    setError(null);
+  }
 
-	if (!loggedin) {
-		return <LoginForm setToken={setToken} />;
-	}
+  function renderList(
+    heading: string,
+    items: ToDoItems["pending"],
+    emptyMessage: string,
+  ) {
+    return (
+      <>
+        <h1>{heading}</h1>
+        <div>
+          {items.length === 0 ? (
+            <p className="emptyState">{emptyMessage}</p>
+          ) : (
+            items.map((item) => (
+              <ToDoItem
+                key={item.id}
+                id={item.id}
+                title={item.title}
+                status={item.status}
+                buttonMessage={rust_generate_button_text(item.status)}
+                passBackResponse={reRenderItems}
+              />
+            ))
+          )}
+        </div>
+      </>
+    );
+  }
 
-	if (error) {
-		return <div className="appError">Error: {error}</div>;
-	}
+  if (!loggedin) {
+    return <LoginForm setToken={setToken} />;
+  }
 
-	if (!wasmReady || !data) {
-		return <div className="appError">Loading...</div>;
-	}
+  if (error) {
+    return <div className="appError">Error: {error}</div>;
+  }
 
-	return (
-		<div className="App">
-			<div className="mainContainer">
-				<div className="header">
-					<div className="taskCounts">
-						<p>Complete tasks: {data.done.length}</p>
-						<p>Pending tasks: {data.pending.length}</p>
-					</div>
-					<button className="logoutButton" onClick={() => void handleLogout()}>
-						Log out
-					</button>
-				</div>
+  if (!wasmReady || !data) {
+    return <div className="appError">Loading...</div>;
+  }
 
-				{notice && <p className="appError" role="alert">{notice}</p>}
-				{renderList("Pending Items", data.pending, "No pending tasks. You're all caught up.")}
-				{renderList("Done Items", data.done, "Completed tasks will appear here.")}
-				<CreateToDoItem passBackResponse={reRenderItems} />
-			</div>
-		</div>
-	);
+  return (
+    <div className="App">
+      <div className="mainContainer">
+        <div className="header">
+          <div className="taskCounts">
+            <p>Complete tasks: {data.done.length}</p>
+            <p>Pending tasks: {data.pending.length}</p>
+          </div>
+          <button className="logoutButton" onClick={() => void handleLogout()}>
+            Log out
+          </button>
+        </div>
+
+        {notice && (
+          <p className="appError" role="alert">
+            {notice}
+          </p>
+        )}
+        {renderList(
+          "Pending Items",
+          data.pending,
+          "No pending tasks. You're all caught up.",
+        )}
+        {renderList(
+          "Done Items",
+          data.done,
+          "Completed tasks will appear here.",
+        )}
+        <CreateToDoItem passBackResponse={reRenderItems} />
+      </div>
+    </div>
+  );
 };
 
 const container = document.getElementById("root");
 
 if (!container) {
-	throw new Error("Missing #root element in index.html");
+  throw new Error("Missing #root element in index.html");
 }
 
 ReactDOM.createRoot(container).render(<App />);
