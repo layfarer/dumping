@@ -3,7 +3,7 @@ mod parser;
 
 use std::{env, fs, process};
 
-use crate::lexer::{token::Token, tokenizer::tokenize};
+use crate::lexer::tokenizer::tokenize;
 use crate::parser::Parser;
 
 fn main() {
