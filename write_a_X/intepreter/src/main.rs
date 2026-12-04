@@ -62,7 +62,7 @@ fn main() {
             let mut p = Parser { tokens, index: 0 };
             match p.expression() {
                 Some(v) => println!("{v}"),
-                None => panic!(),
+                None => process::exit(65),
             }
         }
         _ => eprintln!("Unknown command: {command}"),

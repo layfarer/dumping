@@ -25,6 +25,7 @@ impl<'a> Tokenizer<'a> {
     fn single_character_token(&mut self) -> Option<TokenResult> {
         let c = self.current_character?;
         let ttype = self.sc_lexemes.get(&String::from(c))?.clone();
+        let token_line = self.current_line;
 
         if ttype == TokenType::Newline {
             self.current_line += 1;
@@ -35,6 +36,7 @@ impl<'a> Tokenizer<'a> {
             ttype,
             lexeme: c.to_string(),
             literal: TokenLiteral::Null,
+            line: token_line,
         }))
     }
 
@@ -44,6 +46,8 @@ impl<'a> Tokenizer<'a> {
         let full = [c, n].iter().collect::<String>();
 
         let ttype = self.mc_lexemes.get(&full)?.clone();
+        let token_line = self.current_line;
+
         if ttype == TokenType::Comment {
             while let Some(v) = self.advance() {
                 if v == '\n' {
@@ -60,6 +64,7 @@ impl<'a> Tokenizer<'a> {
             ttype,
             lexeme: full,
             literal: TokenLiteral::Null,
+            line: token_line,
         }))
     }
 
@@ -80,6 +85,7 @@ impl<'a> Tokenizer<'a> {
                             ttype: TokenType::String,
                             lexeme: s.clone(),
                             literal: TokenLiteral::String(s.trim_matches('"').to_owned()),
+                            line: self.current_line,
                         }));
                     }
                 }
@@ -120,6 +126,7 @@ impl<'a> Tokenizer<'a> {
             ttype: TokenType::Number,
             lexeme,
             literal: TokenLiteral::Number(value),
+            line: self.current_line,
         }))
     }
 
@@ -143,6 +150,7 @@ impl<'a> Tokenizer<'a> {
                 ttype: TokenType::Reserved(kw),
                 lexeme,
                 literal: TokenLiteral::Null,
+                line: self.current_line,
             }));
         }
 
@@ -150,6 +158,7 @@ impl<'a> Tokenizer<'a> {
             ttype: TokenType::Identifier,
             lexeme,
             literal: TokenLiteral::Null,
+            line: self.current_line,
         }))
     }
 }
@@ -196,6 +205,7 @@ pub fn tokenize(chars: Peekable<Chars>) -> Vec<TokenResult> {
         ttype: TokenType::Eof,
         lexeme: "".to_string(),
         literal: TokenLiteral::Null,
+        line: 1,
     }));
 
     results
@@ -254,6 +264,7 @@ mod tests {
                 ttype: TokenType::Comma,
                 lexeme: ",".to_string(),
                 literal: TokenLiteral::Null,
+                line: 1,
             })))
     }
 
@@ -303,7 +314,8 @@ mod tests {
             Some(Ok(Token {
                 ttype: TokenType::EqualEqual,
                 lexeme: "==".to_string(),
-                literal: TokenLiteral::Null
+                literal: TokenLiteral::Null,
+                line: 1,
             }))
         );
     }
@@ -368,6 +380,7 @@ mod tests {
                 ttype: TokenType::String,
                 lexeme: "\"Some string\"".to_string(),
                 literal: TokenLiteral::String("Some string".to_string()),
+                line: 1,
             }))
         )
     }
@@ -436,6 +449,7 @@ mod tests {
                 ttype: TokenType::Number,
                 lexeme: "4".to_string(),
                 literal: TokenLiteral::Number(4.0),
+                line: 1,
             }))
         )
     }
@@ -457,6 +471,7 @@ mod tests {
                 ttype: TokenType::Number,
                 lexeme: "4242".to_string(),
                 literal: TokenLiteral::Number(4242.0),
+                line: 1,
             }))
         )
     }
@@ -478,6 +493,7 @@ mod tests {
                 ttype: TokenType::Number,
                 lexeme: "4242".to_string(),
                 literal: TokenLiteral::Number(4242.0),
+                line: 1,
             }))
         )
     }
@@ -499,6 +515,7 @@ mod tests {
                 ttype: TokenType::Number,
                 lexeme: "4242.42".to_string(),
                 literal: TokenLiteral::Number(4242.42),
+                line: 1,
             }))
         )
     }
@@ -520,6 +537,7 @@ mod tests {
                 ttype: TokenType::Number,
                 lexeme: "1.2".to_string(),
                 literal: TokenLiteral::Number(1.2),
+                line: 1,
             }))
         )
     }
@@ -568,6 +586,7 @@ mod tests {
                 ttype: TokenType::Identifier,
                 lexeme: "foo".to_string(),
                 literal: TokenLiteral::Null,
+                line: 1,
             }))
         )
     }
@@ -589,6 +608,7 @@ mod tests {
                 ttype: TokenType::Identifier,
                 lexeme: "_foo".to_string(),
                 literal: TokenLiteral::Null,
+                line: 1,
             }))
         )
     }
@@ -610,6 +630,7 @@ mod tests {
                 ttype: TokenType::Identifier,
                 lexeme: "foo8".to_string(),
                 literal: TokenLiteral::Null,
+                line: 1,
             }))
         )
     }
@@ -631,6 +652,7 @@ mod tests {
                 ttype: TokenType::Reserved(Keyword::While),
                 lexeme: Keyword::While.lexeme(),
                 literal: TokenLiteral::Null,
+                line: 1,
             }))
         )
     }
@@ -666,16 +688,19 @@ mod iterator_tests {
                     ttype: TokenType::Comma,
                     lexeme: ",".to_string(),
                     literal: TokenLiteral::Null,
+                    line: 1,
                 }),
                 Ok(Token {
                     ttype: TokenType::LParen,
                     lexeme: "(".to_string(),
-                    literal: TokenLiteral::Null
+                    literal: TokenLiteral::Null,
+                    line: 1,
                 }),
                 Ok(Token {
                     ttype: TokenType::Plus,
                     lexeme: "+".to_string(),
-                    literal: TokenLiteral::Null
+                    literal: TokenLiteral::Null,
+                    line: 1,
                 }),
             ]
         );
@@ -711,6 +736,7 @@ mod iterator_tests {
                     ttype: TokenType::Comma,
                     lexeme: ",".to_string(),
                     literal: TokenLiteral::Null,
+                    line: 1,
                 }),
                 Err(TokenError {
                     message: "Unexpected character: @".to_string(),
@@ -719,7 +745,8 @@ mod iterator_tests {
                 Ok(Token {
                     ttype: TokenType::Plus,
                     lexeme: "+".to_string(),
-                    literal: TokenLiteral::Null
+                    literal: TokenLiteral::Null,
+                    line: 1,
                 }),
             ]
         );
@@ -767,7 +794,8 @@ mod iterator_tests {
             [Ok(Token {
                 ttype: TokenType::Comment,
                 lexeme: "//".to_string(),
-                literal: TokenLiteral::Null
+                literal: TokenLiteral::Null,
+                line: 1,
             })]
         );
         assert_eq!(t.current_line, 2);
@@ -796,7 +824,8 @@ mod iterator_tests {
             [Ok(Token {
                 ttype: TokenType::Newline,
                 lexeme: "\n".to_string(),
-                literal: TokenLiteral::Null
+                literal: TokenLiteral::Null,
+                line: 1,
             })]
         );
         assert_eq!(t.current_line, 2);
@@ -825,6 +854,7 @@ mod iterator_tests {
                 ttype: TokenType::String,
                 lexeme: "\"a string\"".to_string(),
                 literal: TokenLiteral::String("a string".to_string()),
+                line: 1,
             })]
         )
     }
@@ -852,6 +882,7 @@ mod iterator_tests {
                 ttype: TokenType::Number,
                 lexeme: "4242.42".to_string(),
                 literal: TokenLiteral::Number(4242.42),
+                line: 1,
             })]
         );
     }
@@ -880,6 +911,7 @@ mod iterator_tests {
                     ttype: TokenType::Number,
                     lexeme: "1.2".to_string(),
                     literal: TokenLiteral::Number(1.2),
+                    line: 1,
                 }),
                 Err(TokenError {
                     message: "Unexpected character: .".to_string(),
@@ -889,6 +921,7 @@ mod iterator_tests {
                     ttype: TokenType::Number,
                     lexeme: "3".to_string(),
                     literal: TokenLiteral::Number(3.0),
+                    line: 1,
                 }),
             ]
         );
@@ -915,7 +948,8 @@ mod iterator_tests {
             [Ok(Token {
                 ttype: TokenType::Identifier,
                 lexeme: "foo".to_string(),
-                literal: TokenLiteral::Null
+                literal: TokenLiteral::Null,
+                line: 1,
             })]
         );
     }
@@ -941,7 +975,8 @@ mod iterator_tests {
             [Ok(Token {
                 ttype: TokenType::Reserved(Keyword::For),
                 lexeme: Keyword::For.lexeme(),
-                literal: TokenLiteral::Null
+                literal: TokenLiteral::Null,
+                line: 1,
             })]
         );
     }
@@ -961,26 +996,31 @@ mod tokenize_tests {
                     ttype: TokenType::Reserved(Keyword::For),
                     lexeme: "for".to_string(),
                     literal: TokenLiteral::Null,
+                    line: 1,
                 }),
                 Ok(Token {
                     ttype: TokenType::LParen,
                     lexeme: "(".to_string(),
                     literal: TokenLiteral::Null,
+                    line: 1,
                 }),
                 Ok(Token {
                     ttype: TokenType::EqualEqual,
                     lexeme: "==".to_string(),
                     literal: TokenLiteral::Null,
+                    line: 1,
                 }),
                 Ok(Token {
                     ttype: TokenType::RParen,
                     lexeme: ")".to_string(),
                     literal: TokenLiteral::Null,
+                    line: 1,
                 }),
                 Ok(Token {
                     ttype: TokenType::Eof,
                     lexeme: "".to_string(),
                     literal: TokenLiteral::Null,
+                    line: 1,
                 }),
             ]
         );
