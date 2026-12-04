@@ -52,7 +52,7 @@ pub const KEYWORDS: &[(&str, Keyword)] = &[
     ("while", Keyword::While),
 ];
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Token {
     pub ttype: TokenType,
     pub lexeme: String,
@@ -157,7 +157,7 @@ impl fmt::Display for TokenError {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum TokenLiteral {
     Null,
     Number(f64),

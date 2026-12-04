@@ -9,6 +9,16 @@ pub struct Parser {
 
 impl Parser {
     pub fn expression(&mut self) -> Option<Expression> {
+        self.unary()
+    }
+
+    fn unary(&mut self) -> Option<Expression> {
+        if let Some(tok) = self.match_current(&[TokenType::Bang, TokenType::Minus]) {
+            return Some(Expression::Unary {
+                operator: tok.clone(),
+                right: Box::new(self.unary()?),
+            });
+        }
         self.primary()
     }
 
@@ -48,10 +58,20 @@ impl Parser {
         self.tokens.get(self.index)
     }
 
-    fn consume(&mut self) {
+    fn consume(&mut self) -> Option<&Token> {
+        let previous = self.index;
         self.current_token()
             .is_some_and(|t| t.ttype != TokenType::Eof)
             .then(|| self.index += 1);
+        self.tokens.get(previous)
+    }
+
+    fn match_current(&mut self, token_types: &[TokenType]) -> Option<&Token> {
+        token_types
+            .iter()
+            .any(|ttype| self.check_current(ttype).is_some())
+            .then(|| self.consume())
+            .flatten()
     }
 
     fn check_current(&self, token_type: &TokenType) -> Option<&Token> {
@@ -84,6 +104,7 @@ impl fmt::Display for Literal {
 pub enum Expression {
     Literal(Literal),
     Group(Box<Self>),
+    Unary { operator: Token, right: Box<Self> },
 }
 
 impl fmt::Display for Expression {
@@ -91,6 +112,7 @@ impl fmt::Display for Expression {
         let name = match self {
             Self::Group(g) => format!("(group {g})"),
             Self::Literal(s) => s.to_string(),
+            Self::Unary { operator, right } => format!("({} {})", operator.lexeme, right),
         };
         write!(f, "{name}")
     }
@@ -238,7 +260,8 @@ mod tests {
             dummy_token(TokenType::Eof),
         ];
         let mut parser = Parser { tokens, index: 0 };
-        parser.consume();
+        let previous = parser.consume();
+        assert_eq!(previous, Some(&dummy_token(TokenType::Identifier)));
         assert_eq!(parser.current_token(), Some(&dummy_token(TokenType::Plus)));
     }
 
@@ -247,7 +270,8 @@ mod tests {
         let tokens = vec![dummy_token(TokenType::Eof)];
         let mut parser = Parser { tokens, index: 0 };
         parser.consume();
-        parser.consume();
+        let previous = parser.consume();
+        assert_eq!(previous, Some(&dummy_token(TokenType::Eof)));
         assert_eq!(parser.current_token(), Some(&dummy_token(TokenType::Eof)));
     }
 
@@ -257,7 +281,8 @@ mod tests {
             tokens: Vec::new(),
             index: 0,
         };
-        parser.consume();
+        let previous = parser.consume();
+        assert!(previous.is_none());
         assert!(parser.current_token().is_none());
     }
 
@@ -309,5 +334,125 @@ mod tests {
             ))))
         );
         assert_eq!(parser.index, 3);
+    }
+
+    #[test]
+    fn test_match_current_true() {
+        let tokens = vec![
+            dummy_token(TokenType::Number),
+            dummy_token(TokenType::Identifier),
+        ];
+        let mut parser = Parser { tokens, index: 0 };
+        let matches = parser.match_current(&[TokenType::Number, TokenType::Plus]);
+        assert_eq!(matches, Some(&dummy_token(TokenType::Number)));
+        assert_eq!(parser.index, 1);
+    }
+
+    #[test]
+    fn test_match_current_false() {
+        let tokens = vec![dummy_token(TokenType::Number), dummy_token(TokenType::Eof)];
+        let mut parser = Parser { tokens, index: 0 };
+        let matches = parser.match_current(&[TokenType::Plus]);
+        assert!(matches.is_none());
+        assert_eq!(parser.index, 0);
+    }
+
+    #[test]
+    fn test_unary_minus() {
+        let tokens = vec![
+            dummy_token(TokenType::Minus),
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(123.4),
+            },
+            dummy_token(TokenType::Eof),
+        ];
+        let mut parser = Parser { tokens, index: 0 };
+        let result = parser.unary();
+        assert_eq!(
+            result,
+            Some(Expression::Unary {
+                operator: dummy_token(TokenType::Minus),
+                right: Box::new(Expression::Literal(Literal::Number(123.4)))
+            })
+        );
+        assert_eq!(parser.index, 2);
+    }
+
+    #[test]
+    fn test_unary_bang() {
+        let tokens = vec![
+            dummy_token(TokenType::Bang),
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(123.4),
+            },
+            dummy_token(TokenType::Eof),
+        ];
+        let mut parser = Parser { tokens, index: 0 };
+        let result = parser.unary();
+
+        assert_eq!(
+            result,
+            Some(Expression::Unary {
+                operator: dummy_token(TokenType::Bang),
+                right: Box::new(Expression::Literal(Literal::Number(123.4)))
+            })
+        );
+        assert_eq!(parser.index, 2);
+    }
+
+    #[test]
+    fn test_unary_double_bang() {
+        let tokens = vec![
+            dummy_token(TokenType::Bang),
+            dummy_token(TokenType::Bang),
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(123.4),
+            },
+            dummy_token(TokenType::Eof),
+        ];
+        let mut parser = Parser { tokens, index: 0 };
+        let result = parser.unary();
+        assert_eq!(
+            result,
+            Some(Expression::Unary {
+                operator: dummy_token(TokenType::Bang),
+                right: Box::new(Expression::Unary {
+                    operator: dummy_token(TokenType::Bang),
+                    right: Box::new(Expression::Literal(Literal::Number(123.4)))
+                })
+            })
+        );
+        assert_eq!(parser.index, 3);
+    }
+
+    #[test]
+    fn test_primary_group_can_contain_unary() {
+        let tokens = vec![
+            dummy_token(TokenType::LParen),
+            dummy_token(TokenType::Bang),
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(123.4),
+            },
+            dummy_token(TokenType::RParen),
+            dummy_token(TokenType::Eof),
+        ];
+        let mut parser = Parser { tokens, index: 0 };
+        let result = parser.primary();
+        assert_eq!(
+            result,
+            Some(Expression::Group(Box::new(Expression::Unary {
+                operator: dummy_token(TokenType::Bang),
+                right: Box::new(Expression::Literal(Literal::Number(123.4)))
+            }))),
+        );
+        assert_eq!(parser.index, 4);
     }
 }
