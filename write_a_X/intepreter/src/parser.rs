@@ -9,24 +9,15 @@ pub struct Parser {
 
 impl Parser {
     pub fn expression(&mut self) -> Option<Expression> {
-        self.factor()
+        self.term()
+    }
+
+    fn term(&mut self) -> Option<Expression> {
+        self.binary(&[TokenType::Plus, TokenType::Minus], Self::factor)
     }
 
     fn factor(&mut self) -> Option<Expression> {
-        let mut expression = self.unary()?;
-
-        while let Some(t) = self.match_current(&[TokenType::Slash, TokenType::Star]) {
-            let operator = t.clone();
-            let right = self.unary()?;
-
-            expression = Expression::Binary {
-                left: Box::new(expression),
-                operator,
-                right: Box::new(right),
-            };
-        }
-
-        Some(expression)
+        self.binary(&[TokenType::Slash, TokenType::Star], Self::unary)
     }
 
     fn unary(&mut self) -> Option<Expression> {
@@ -69,6 +60,27 @@ impl Parser {
 
         self.index += 1;
         Some(result)
+    }
+
+    fn binary(
+        &mut self,
+        operators: &[TokenType],
+        next: fn(&mut Self) -> Option<Expression>,
+    ) -> Option<Expression> {
+        let mut expression = next(self)?;
+
+        while let Some(t) = self.match_current(operators) {
+            let operator = t.clone();
+            let right = next(self)?;
+
+            expression = Expression::Binary {
+                left: Box::new(expression),
+                operator,
+                right: Box::new(right),
+            };
+        }
+
+        Some(expression)
     }
 
     fn current_token(&self) -> Option<&Token> {
@@ -577,6 +589,103 @@ mod tests {
                     right: Box::new(Expression::Literal(Literal::Number(456.0))),
                 }),
                 operator: dummy_token(TokenType::Slash),
+                right: Box::new(Expression::Literal(Literal::Number(789.0))),
+            })
+        );
+        assert_eq!(parser.index, 5);
+    }
+
+    #[test]
+    fn test_term_plus() {
+        let tokens = vec![
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(123.0),
+            },
+            dummy_token(TokenType::Plus),
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(456.0),
+            },
+            dummy_token(TokenType::Eof),
+        ];
+        let mut parser = Parser { tokens, index: 0 };
+        let result = parser.term();
+        assert_eq!(
+            result,
+            Some(Expression::Binary {
+                left: Box::new(Expression::Literal(Literal::Number(123.0))),
+                operator: dummy_token(TokenType::Plus),
+                right: Box::new(Expression::Literal(Literal::Number(456.0))),
+            })
+        );
+        assert_eq!(parser.index, 3);
+    }
+
+    #[test]
+    fn test_term_minus() {
+        let tokens = vec![
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(123.0),
+            },
+            dummy_token(TokenType::Minus),
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(456.0),
+            },
+            dummy_token(TokenType::Eof),
+        ];
+        let mut parser = Parser { tokens, index: 0 };
+        let result = parser.term();
+        assert_eq!(
+            result,
+            Some(Expression::Binary {
+                left: Box::new(Expression::Literal(Literal::Number(123.0))),
+                operator: dummy_token(TokenType::Minus),
+                right: Box::new(Expression::Literal(Literal::Number(456.0))),
+            })
+        );
+        assert_eq!(parser.index, 3);
+    }
+
+    #[test]
+    fn test_term_chain() {
+        let tokens = vec![
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(123.0),
+            },
+            dummy_token(TokenType::Minus),
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(456.0),
+            },
+            dummy_token(TokenType::Plus),
+            Token {
+                ttype: TokenType::Number,
+                lexeme: String::new(),
+                literal: TokenLiteral::Number(789.0),
+            },
+            dummy_token(TokenType::Eof),
+        ];
+        let mut parser = Parser { tokens, index: 0 };
+        let result = parser.term();
+        assert_eq!(
+            result,
+            Some(Expression::Binary {
+                left: Box::new(Expression::Binary {
+                    left: Box::new(Expression::Literal(Literal::Number(123.0))),
+                    operator: dummy_token(TokenType::Minus),
+                    right: Box::new(Expression::Literal(Literal::Number(456.0))),
+                }),
+                operator: dummy_token(TokenType::Plus),
                 right: Box::new(Expression::Literal(Literal::Number(789.0))),
             })
         );
