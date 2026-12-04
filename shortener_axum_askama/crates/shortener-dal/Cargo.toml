@@ -1,0 +1,6 @@
+[package]
+name = "shortener-dal"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

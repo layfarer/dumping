@@ -4,9 +4,20 @@ edition = "2024"
 
 [workspace]
 resolver = "3"
+members = [
+  "crates/entity",
+  "crates/migration",
+  "crates/shortener-core",
+  "crates/shortener-dal",
+  "crates/shortener-server",
+]
 
 [workspace.dependencies]
 
+# internal crates
+entity = { path = "crates/entity" }
+migration = { path = "crates/migration" }
+shortener-core = { path = "crates/shortener-core" }
+shortener-dal = { path = "crates/shortener-dal" }
+
 # async runtime + web
-
-
