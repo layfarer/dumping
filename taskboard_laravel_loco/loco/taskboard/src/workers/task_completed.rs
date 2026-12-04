@@ -1,12 +1,18 @@
+use async_trait::async_trait;
 use loco_rs::prelude::*;
 use serde::{Deserialize, Serialize};
+
+use crate::models::_entities::tasks::Model as Task;
 
 pub struct Worker {
     pub ctx: AppContext,
 }
 
 #[derive(Deserialize, Debug, Serialize)]
-pub struct WorkerArgs {}
+pub struct WorkerArgs {
+    pub task_id: i64,
+    pub user_id: i64,
+}
 
 #[async_trait]
 impl BackgroundWorker<WorkerArgs> for Worker {
@@ -20,22 +26,6 @@ impl BackgroundWorker<WorkerArgs> for Worker {
         Self { ctx: ctx.clone() }
     }
 
-    /// Returns the class name of the worker.
-    ///
-    /// This name is used when enqueueing jobs and identifying the worker in logs.
-    /// The implementation returns the struct name as a string.
-    fn class_name() -> String {
-        "TaskCompleted".to_string()
-    }
-
-    /// Returns tags associated with this worker.
-    ///
-    /// Tags can be used to filter which workers run during startup.
-    /// The default implementation returns an empty vector (no tags).
-    fn tags() -> Vec<String> {
-        Vec::new()
-    }
-
     /// Performs the actual work when a job is processed.
     ///
     /// This is the main function that contains the worker's logic.
@@ -43,9 +33,14 @@ impl BackgroundWorker<WorkerArgs> for Worker {
     ///
     /// # Returns
     /// * `Result<()>` - Ok if the job completed successfully, Err otherwise
-    async fn perform(&self, _args: WorkerArgs) -> Result<()> {
-        println!("=================TaskCompleted=======================");
-        // TODO: Some actual work goes here...
+    async fn perform(&self, args: WorkerArgs) -> Result<()> {
+        let done = Task::count_done_for_user(&self.ctx.db, args.user_id).await?;
+        tracing::info!(
+            task_id = args.task_id,
+            user_id = args.user_id,
+            done,
+            "task_completed"
+        );
         Ok(())
     }
 }
