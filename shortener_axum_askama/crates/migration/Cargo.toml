@@ -2,5 +2,13 @@
 name = "migration"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "migration"
+path = "src/lib.rs"
 
 [dependencies]
+tokio = { workspace = true }
+sea-orm-migration = { workspace = true, features = ["cli"] }
