@@ -15,6 +15,7 @@ pub mod code;
 pub mod error;
 pub mod model;
 pub mod password;
+pub mod random;
 pub mod repository;
 pub mod service;
 pub mod token;
