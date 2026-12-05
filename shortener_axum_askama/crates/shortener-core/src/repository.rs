@@ -41,4 +41,17 @@ pub trait LinkRepository: Send + Sync {
 pub trait SessionRepository: Send + Sync {
     async fn create(&self, new: NewSession) -> RepoResult<()>;
     async fn find_user(&self, token_hash: &str, now: DateTime<Utc>) -> RepoResult<Option<User>>;
+    async fn delete(&self, token_hash: &str) -> RepoResult<()>;
+    async fn delete_expired(&self, now: DateTime<Utc>) -> RepoResult<u64>;
+}
+
+#[async_trait]
+pub trait ClickRepository: Send + Sync {
+    /// Insert the click rows and bump `links.click_count` automatically.
+    async fn record_batch(&self, events: &[ClickEvent]) -> RepoResult<()>;
+}
+
+#[async_trait]
+pub trait HealthProbe: Send + Sync {
+    async fn ping(&self) -> RepoResult<()>;
 }
