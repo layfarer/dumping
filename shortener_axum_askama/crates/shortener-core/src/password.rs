@@ -4,7 +4,7 @@
 //! on tokio's blocking thread-pool instead of stalling the async executor.
 use argon2::{
     Argon2,
-    password_hash::{self, PasswordHasher, PasswordVerifier, phc::PasswordHash},
+    password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
 };
 
 use crate::{CoreError, CoreResult};
