@@ -60,7 +60,7 @@ pub struct NewSession {
     /// SHA-256 hex digest of the cookie token (never the token itself).
     pub token_hash: String,
     pub user_id: i64,
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: DateTime<Utc>,
 }
 
 /// One redirect, recorded asynchronously by the click worker.
