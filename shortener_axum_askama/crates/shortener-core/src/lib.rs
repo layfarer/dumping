@@ -21,4 +21,4 @@ pub mod service;
 pub mod token;
 pub mod validation;
 
-pub use error::{CodeError, CoreResult};
+pub use error::{CoreError, CoreResult};
