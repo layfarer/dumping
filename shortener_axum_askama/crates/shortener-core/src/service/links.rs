@@ -116,6 +116,23 @@ impl LinkService {
             expires_at: link.expires_at,
         })
     }
+
+    pub async fn list(&self, user_id: i64, mut query: LinkQuery) -> CoreResult<Page<Link>> {
+        query.page = query.page.max(1);
+        query.per_page = query.per_page.clamp(1, MAX_PER_PAGE);
+        query.search = query
+            .search
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty());
+        Ok(self.links.list_by_user(user_id, &query).await?)
+    }
+
+    pub async fn delete(&self, user_id: i64, link_id: i64) -> CoreResult<Link> {
+        self.links
+            .delete_owned(user_id, link_id)
+            .await?
+            .ok_or(CoreError::NotFound)
+    }
 }
 
 #[cfg(test)]
@@ -126,18 +143,27 @@ mod tests {
     fn service() -> LinkService {
         LinkService::new(
             Arc::new(MemLinks::default()),
-            LinkServiceConfig { own_host: Some("sho.rt".into()), code_len: 7 },
+            LinkServiceConfig {
+                own_host: Some("sho.rt".into()),
+                code_len: 7,
+            },
         )
     }
 
     fn input(url: &str) -> CreateLink {
-        CreateLink { target_url: url.into(), ..Default::default() }
+        CreateLink {
+            target_url: url.into(),
+            ..Default::default()
+        }
     }
 
     #[tokio::test]
     async fn creates_and_resolves_generated_code() {
         let svc = service();
-        let link = svc.create(1, input("https://example.com/page")).await.unwrap();
+        let link = svc
+            .create(1, input("https://example.com/page"))
+            .await
+            .unwrap();
         assert_eq!(link.code.len(), 7);
         let resolved = svc.resolve(&link.code).await.unwrap();
         assert_eq!(resolved.target_url, "https://example.com/page");
@@ -149,7 +175,10 @@ mod tests {
         let mut req = input("https://example.com");
         req.alias = Some("my-alias".into());
         svc.create(1, req.clone()).await.unwrap();
-        assert!(matches!(svc.create(2, req).await, Err(CoreError::Conflict(_))));
+        assert!(matches!(
+            svc.create(2, req).await,
+            Err(CoreError::Conflict(_))
+        ));
     }
 
     #[tokio::test]
@@ -157,15 +186,27 @@ mod tests {
         let svc = service();
         let mut req = input("https://example.com");
         req.alias = Some("login".into());
-        assert!(matches!(svc.create(1, req).await, Err(CoreError::Validation(_))));
-        assert!(matches!(svc.create(1, input("ftp://x.y")).await, Err(CoreError::Validation(_))));
-        assert!(matches!(svc.create(1, input("https://sho.rt/abc")).await, Err(CoreError::Validation(_))));
+        assert!(matches!(
+            svc.create(1, req).await,
+            Err(CoreError::Validation(_))
+        ));
+        assert!(matches!(
+            svc.create(1, input("ftp://x.y")).await,
+            Err(CoreError::Validation(_))
+        ));
+        assert!(matches!(
+            svc.create(1, input("https://sho.rt/abc")).await,
+            Err(CoreError::Validation(_))
+        ));
     }
 
     #[tokio::test]
     async fn unknown_and_expired_codes() {
         let svc = service();
-        assert!(matches!(svc.resolve("nope").await, Err(CoreError::NotFound)));
+        assert!(matches!(
+            svc.resolve("nope").await,
+            Err(CoreError::NotFound)
+        ));
 
         let link = svc
             .create(
@@ -184,7 +225,10 @@ mod tests {
         // Force expiry in the fake store.
         let past = Utc::now() - Duration::seconds(1);
         let links = Arc::new(MemLinks::default());
-        links.insert_raw(Link { expires_at: Some(past), ..link.clone() });
+        links.insert_raw(Link {
+            expires_at: Some(past),
+            ..link.clone()
+        });
         let svc = LinkService::new(links, LinkServiceConfig::default());
         assert!(matches!(svc.resolve("soon").await, Err(CoreError::Gone)));
     }
@@ -193,9 +237,15 @@ mod tests {
     async fn ttl_bounds() {
         let svc = service();
         for bad in [0, MAX_TTL_DAYS + 1] {
-            let req =
-                CreateLink { target_url: "https://example.com".into(), alias: None, ttl_days: Some(bad) };
-            assert!(matches!(svc.create(1, req).await, Err(CoreError::Validation(_))));
+            let req = CreateLink {
+                target_url: "https://example.com".into(),
+                alias: None,
+                ttl_days: Some(bad),
+            };
+            assert!(matches!(
+                svc.create(1, req).await,
+                Err(CoreError::Validation(_))
+            ));
         }
     }
 
@@ -203,23 +253,50 @@ mod tests {
     async fn delete_is_scoped_to_owner() {
         let svc = service();
         let link = svc.create(1, input("https://example.com")).await.unwrap();
-        assert!(matches!(svc.delete(2, link.id).await, Err(CoreError::NotFound)));
+        assert!(matches!(
+            svc.delete(2, link.id).await,
+            Err(CoreError::NotFound)
+        ));
         assert_eq!(svc.delete(1, link.id).await.unwrap().id, link.id);
-        assert!(matches!(svc.resolve(&link.code).await, Err(CoreError::NotFound)));
+        assert!(matches!(
+            svc.resolve(&link.code).await,
+            Err(CoreError::NotFound)
+        ));
     }
 
     #[tokio::test]
     async fn list_filters_and_paginates() {
         let svc = service();
         for i in 0..5 {
-            svc.create(1, input(&format!("https://example.com/{i}"))).await.unwrap();
+            svc.create(1, input(&format!("https://example.com/{i}")))
+                .await
+                .unwrap();
         }
         svc.create(2, input("https://other.com")).await.unwrap();
-        let page = svc.list(1, LinkQuery { search: None, page: 0, per_page: 2 }).await.unwrap();
+        let page = svc
+            .list(
+                1,
+                LinkQuery {
+                    search: None,
+                    page: 0,
+                    per_page: 2,
+                },
+            )
+            .await
+            .unwrap();
         assert_eq!((page.total, page.items.len(), page.page), (5, 2, 1));
         assert!(page.has_more());
-        let found =
-            svc.list(1, LinkQuery { search: Some(" /3 ".into()), page: 1, per_page: 10 }).await.unwrap();
+        let found = svc
+            .list(
+                1,
+                LinkQuery {
+                    search: Some(" /3 ".into()),
+                    page: 1,
+                    per_page: 10,
+                },
+            )
+            .await
+            .unwrap();
         assert_eq!(found.total, 1);
     }
 }

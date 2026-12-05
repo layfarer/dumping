@@ -51,13 +51,13 @@ impl UserRepository for MemUsers {
 }
 
 #[derive(Default)]
-pub struct MemSession {
+pub struct MemSessions {
     // (token_hash, user_id, expires_at)
     rows: Mutex<Vec<(String, i64, DateTime<Utc>)>>,
 }
 
 #[async_trait]
-impl SessionRepository for MemSession {
+impl SessionRepository for MemSessions {
     async fn create(&self, new: NewSession) -> RepoResult<()> {
         self.rows
             .lock()
