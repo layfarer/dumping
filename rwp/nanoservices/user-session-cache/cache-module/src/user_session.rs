@@ -7,6 +7,7 @@ pub const FIELD_LAST_INTERACTED: &str = "last_interacted";
 pub const FIELD_TIMEOUT_MINS: &str = "timeout_mins";
 pub const FIELD_COUNTER: &str = "counter";
 pub const FIELD_PERM_USER_ID: &str = "perm_user_id";
+pub const FIELD_SESSION_ID: &str = "session_id";
 
 const DATE_FORMAT: &str = "%Y-%m-%d %H:%M:%S";
 const REFRESH_THRESHOLD: i64 = 20;
@@ -68,7 +69,11 @@ impl UserSession {
     pub fn touch_expiry(&self, ctx: &Context) -> Result<(), RedisError> {
         let key = self.open_key(ctx);
         let timeout_mins: i64 = parse_field(&key, FIELD_TIMEOUT_MINS)?;
-        let secs = u64::try_from(timeout_mins + 1).unwrap_or(60) * 60;
+        let secs = u64::try_from(timeout_mins)
+            .ok()
+            .and_then(|mins| mins.checked_mul(60))
+            .filter(|&secs| secs > 0)
+            .ok_or_else(|| RedisError::String("timeout_mins is out of range".to_string()))?;
         key.set_expire(Duration::from_secs(secs))?;
         Ok(())
     }
@@ -85,13 +90,18 @@ impl UserSession {
         };
         let timeout_mins: i64 = parse_field(&key, FIELD_TIMEOUT_MINS)?;
 
-        let elapsed_mins = self
+        let elapsed_secs = self
             .session_datetime
             .naive_utc()
             .signed_duration_since(last_interacted)
-            .num_minutes();
+            .num_seconds();
 
-        if elapsed_mins > timeout_mins {
+        let timeout_secs = timeout_mins
+            .checked_mul(60)
+            .filter(|secs| *secs > 0)
+            .ok_or_else(|| RedisError::String("timeout_mins is out of range".to_owned()))?;
+
+        if elapsed_secs > timeout_secs {
             key.delete()?;
             return Ok(SessionStatus::Timeout);
         }
@@ -99,7 +109,7 @@ impl UserSession {
         let counter = Self::read_counter(&key)? + 1;
         key.hash_set(FIELD_COUNTER, ctx.create_string(counter.to_string()));
 
-        Ok(if counter > REFRESH_THRESHOLD {
+        Ok(if counter >= REFRESH_THRESHOLD {
             SessionStatus::Refresh
         } else {
             SessionStatus::Ok

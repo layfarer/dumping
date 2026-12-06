@@ -38,6 +38,7 @@ fn unpack_result_string(result: Value) -> Result<String, NanoServiceError> {
 pub async fn login(
     address: &str,
     user_id: &str,
+    session_id: &str,
     timeout_mins: usize,
     perm_user_id: i32,
 ) -> Result<(), NanoServiceError> {
@@ -46,6 +47,7 @@ pub async fn login(
         .req_packed_command(
             &redis::cmd("session.login")
                 .arg(user_id)
+                .arg(session_id)
                 .arg(timeout_mins)
                 .arg(perm_user_id.to_string())
                 .clone(),
@@ -62,10 +64,19 @@ pub async fn login(
     }
 }
 
-pub async fn logout(address: &str, user_id: &str) -> Result<String, NanoServiceError> {
+pub async fn logout(
+    address: &str,
+    user_id: &str,
+    session_id: &str,
+) -> Result<String, NanoServiceError> {
     let mut conn = get_connection(address).await?;
     let result = conn
-        .req_packed_command(&redis::cmd("session.logout").arg(user_id).clone())
+        .req_packed_command(
+            &redis::cmd("session.logout")
+                .arg(user_id)
+                .arg(session_id)
+                .clone(),
+        )
         .await
         .eject(NanoServiceErrorStatus::Unknown)?;
     let result_string = unpack_result_string(result)?;
@@ -78,10 +89,19 @@ pub enum UserSessionStatus {
     Refresh,
 }
 
-pub async fn update(address: &str, user_id: &str) -> Result<UserSessionStatus, NanoServiceError> {
+pub async fn update(
+    address: &str,
+    user_id: &str,
+    session_id: &str,
+) -> Result<UserSessionStatus, NanoServiceError> {
     let mut conn = get_connection(address).await?;
     let result = conn
-        .req_packed_command(&redis::cmd("session.update").arg(user_id).clone())
+        .req_packed_command(
+            &redis::cmd("session.update")
+                .arg(user_id)
+                .arg(session_id)
+                .clone(),
+        )
         .await
         .eject(NanoServiceErrorStatus::Unknown)?;
 
@@ -100,6 +120,12 @@ pub async fn update(address: &str, user_id: &str) -> Result<UserSessionStatus, N
             ));
         }
         "REFRESH" => return Ok(UserSessionStatus::Refresh),
+        "STALE" => {
+            return Err(NanoServiceError::new(
+                "Session is no longer active",
+                NanoServiceErrorStatus::Unauthorized,
+            ));
+        }
         _ => {}
     }
 
