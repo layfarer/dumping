@@ -152,4 +152,3 @@ fn main() {
     // Limitation: an associated const cannot (yet) be used as an array length
     // in generic code, e.g. `[u8; C::CAPACITY]` needs unstable features.
 }
-
