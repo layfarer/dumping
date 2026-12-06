@@ -2,26 +2,26 @@ import axios from "axios";
 import { Url } from "./url";
 
 export const login = async (
-	email: string,
-	password: string,
+  email: string,
+  password: string,
 ): Promise<string> => {
-	const bytes = new TextEncoder().encode(`${email}:${password}`);
-	const authToken = btoa(String.fromCharCode(...bytes));
-	try {
-		const response = await axios({
-			method: "post",
-			url: new Url().login,
-			headers: {
-				Authorization: `Basic ${authToken}`,
-			},
-		});
-		return response.data;
-	} catch (error) {
-		if (axios.isAxiosError(error)) {
-			console.error("Login error: ", error.response?.data);
-		} else {
-			console.error("Unexpected error: ", error);
-		}
-		throw error;
-	}
+  const bytes = new TextEncoder().encode(`${email}:${password}`);
+  const authToken = btoa(String.fromCharCode(...bytes));
+  try {
+    const response = await axios({
+      method: "post",
+      url: new Url().login,
+      headers: {
+        Authorization: `Basic ${authToken}`,
+      },
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      console.error("Login error: ", error.response?.data);
+    } else {
+      console.error("Unexpected error: ", error);
+    }
+    throw error;
+  }
 };

@@ -3,5 +3,5 @@ import { Url } from "./url";
 import { deleteCall } from "./utils";
 
 export async function deleteToDoItemCall(id: number) {
-	return deleteCall<ToDoItems>(new Url().deleteUrl(id), 200);
+  return deleteCall<ToDoItems>(new Url().deleteUrl(id), 200);
 }
