@@ -9,5 +9,6 @@ workspace = true
 [dependencies]
 serde.workspace = true
 tokio.workspace = true
+uuid.workspace = true
 auth-dal = { path = "../dal" }
 glue = { path = "../../../glue/" }

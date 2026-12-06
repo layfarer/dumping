@@ -37,12 +37,18 @@ pub async fn get_user_by_unique_id_core<T: GetByUniqueId>(
 }
 
 #[cfg(feature = "http")]
-pub async fn get_user_by_unique_id_http(id: &str) -> Result<TrimmedUser, NanoServiceError> {
-    get_user_by_unique_id_api_call(id).await
+pub async fn get_user_by_unique_id_http(
+    id: &str,
+    session_id: &str,
+) -> Result<TrimmedUser, NanoServiceError> {
+    get_user_by_unique_id_api_call(id, session_id).await
 }
 
 #[cfg(feature = "http")]
-async fn get_user_by_unique_id_api_call(id: &str) -> Result<TrimmedUser, NanoServiceError> {
+async fn get_user_by_unique_id_api_call(
+    id: &str,
+    session_id: &str,
+) -> Result<TrimmedUser, NanoServiceError> {
     static AUTH_API_URL: OnceLock<String> = OnceLock::new();
     let url = if let Some(url) = AUTH_API_URL.get() {
         url.as_str()
@@ -53,6 +59,7 @@ async fn get_user_by_unique_id_api_call(id: &str) -> Result<TrimmedUser, NanoSer
     let full_url = format!("{}/api/v1/users/me", url);
     let header_token = HeaderToken {
         unique_id: id.to_owned(),
+        session_id: session_id.to_owned(),
     }
     .encode()?;
 
@@ -64,16 +71,22 @@ async fn get_user_by_unique_id_api_call(id: &str) -> Result<TrimmedUser, NanoSer
         .await
         .eject(NanoServiceErrorStatus::Unknown)?;
 
-    if response.status().is_success() {
+    let status = response.status();
+    if status.is_success() {
         let trimmed_user = response
             .json::<TrimmedUser>()
             .await
             .eject(NanoServiceErrorStatus::Unknown)?;
 
         Ok(trimmed_user)
+    } else if status == reqwest::StatusCode::NOT_FOUND {
+        Err(NanoServiceError::new(
+            "user no longer exists",
+            NanoServiceErrorStatus::Unauthorized,
+        ))
     } else {
         Err(NanoServiceError::new(
-            format!("failed to get user: {}", response.status()),
+            format!("failed to get user: {status}",),
             NanoServiceErrorStatus::Unknown,
         ))
     }

@@ -10,6 +10,7 @@ pub trait LogoutUserSession {
         &self,
         address: &str,
         user_id: &str,
+        session_id: &str,
     ) -> impl Future<Output = Result<(), NanoServiceError>> + Send;
 }
 
@@ -19,9 +20,14 @@ impl<T: Sync> LogoutUserSession for RedisSessionDescriptor<T> {
         &self,
         address: &str,
         user_id: &str,
+        session_id: &str,
     ) -> Result<(), NanoServiceError> {
-        match cache_logout(address, user_id).await?.as_str() {
+        match cache_logout(address, user_id, session_id).await?.as_str() {
             "OK" | "NOT_FOUND" => Ok(()),
+            "STALE" => Err(NanoServiceError::new(
+                "Session is no longer active",
+                NanoServiceErrorStatus::Unauthorized,
+            )),
             other => Err(NanoServiceError::new(
                 format!("Unexpected Redis logout response: {other}"),
                 NanoServiceErrorStatus::Unknown,
@@ -36,9 +42,14 @@ impl LogoutUserSession for RedisSessionDescriptor {
         &self,
         address: &str,
         user_id: &str,
+        session_id: &str,
     ) -> Result<(), NanoServiceError> {
-        match cache_logout(address, user_id).await?.as_str() {
+        match cache_logout(address, user_id, session_id).await?.as_str() {
             "OK" | "NOT_FOUND" => Ok(()),
+            "STALE" => Err(NanoServiceError::new(
+                "Session is no longer active",
+                NanoServiceErrorStatus::Unauthorized,
+            )),
             other => Err(NanoServiceError::new(
                 format!("Unexpected Redis logout response: {other}"),
                 NanoServiceErrorStatus::Unknown,

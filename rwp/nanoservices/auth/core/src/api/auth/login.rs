@@ -15,7 +15,7 @@ pub async fn login<T: GetByEmail>(
     store: &T,
     email: &str,
     password: String,
-) -> Result<(String, User), NanoServiceError> {
+) -> Result<(String, User, String), NanoServiceError> {
     let email = email.trim().to_lowercase();
     if email.len() > 254 || !email.contains('@') {
         return Err(NanoServiceError::new(
@@ -44,9 +44,12 @@ pub async fn login<T: GetByEmail>(
         return Err(invalid_credentials());
     }
 
+    let session_id = uuid::Uuid::new_v4().to_string();
     let token = HeaderToken {
         unique_id: user.unique_id.clone(),
+        session_id: session_id.clone(),
     }
     .encode()?;
-    Ok((token, user))
+
+    Ok((token, user, session_id))
 }

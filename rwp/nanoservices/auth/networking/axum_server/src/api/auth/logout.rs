@@ -12,7 +12,7 @@ pub async fn logout<T: Send + Sync + 'static, X: LogoutUserSession>(
     let cache_address = auth_kernel::cache_api_url()?;
     state
         .user_session
-        .logout_user_session(cache_address, &token.unique_id)
+        .logout_user_session(cache_address, &token.unique_id, &token.session_id)
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }

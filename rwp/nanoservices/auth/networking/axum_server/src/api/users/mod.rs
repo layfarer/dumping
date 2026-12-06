@@ -7,12 +7,13 @@ use axum::{
 };
 
 use auth_dal::users::transactions::AuthStore;
+use auth_kernel::user_session::transactions::get::GetUserSession;
 
 use super::AppState;
 
 pub fn users_router<
     T: AuthStore + Clone + Send + Sync + 'static,
-    X: Clone + Send + Sync + 'static,
+    X: GetUserSession + Clone + Send + Sync + 'static,
 >() -> Router<AppState<T, X>> {
     Router::new()
         .merge(create_router::<T, X>())
@@ -31,7 +32,7 @@ pub fn create_router<
 
 pub fn get_router<
     T: AuthStore + Clone + Send + Sync + 'static,
-    X: Clone + Send + Sync + 'static,
+    X: GetUserSession + Clone + Send + Sync + 'static,
 >() -> Router<AppState<T, X>> {
     Router::new().nest(
         "/users",

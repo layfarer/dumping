@@ -11,13 +11,14 @@ pub async fn login<T: GetByEmail, X: LoginUserSession>(
     State(state): State<AppState<T, X>>,
     creds: Credentials,
 ) -> Result<impl IntoResponse, NanoServiceError> {
-    let (token, user) = core_login(&state.store, &creds.email, creds.password).await?;
+    let (token, user, session_id) = core_login(&state.store, &creds.email, creds.password).await?;
     let cache_address = auth_kernel::cache_api_url()?;
     state
         .user_session
         .login_user_session(
             cache_address,
             &user.unique_id,
+            &session_id,
             SESSION_TIMEOUT_MINS,
             user.id,
         )
