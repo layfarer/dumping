@@ -33,6 +33,7 @@ fn auth_token(unique_id: &str) -> String {
     });
     HeaderToken {
         unique_id: unique_id.into(),
+        session_id: "test-session".into(),
     }
     .encode()
     .unwrap()
@@ -45,6 +46,7 @@ impl GetUserSession for MemoryUserSessions {
     fn get_user_session(
         &self,
         unique_id: &str,
+        _session_id: &str,
     ) -> impl Future<Output = Result<UserSession, NanoServiceError>> + Send {
         let user_id = match unique_id {
             "test-user" => 1,

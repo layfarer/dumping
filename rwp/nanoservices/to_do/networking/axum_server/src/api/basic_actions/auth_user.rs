@@ -20,7 +20,7 @@ where
         let token = HeaderToken::from_request_parts(parts, state).await?;
         let session = state
             .user_session
-            .get_user_session(&token.unique_id)
+            .get_user_session(&token.unique_id, &token.session_id)
             .await?;
         Ok(Self(session.user_id.to_string()))
     }
