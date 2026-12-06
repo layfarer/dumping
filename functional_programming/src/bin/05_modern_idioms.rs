@@ -248,28 +248,80 @@ fn distance_modern(a: u32, b: u32) -> u32 {
 }
 
 fn main() {
-    show!("then_some", label_if_equal_classic(3, 3), label_if_equal_modern(3, 3));
-    show!("then (lazy)", safe_div_classic(10, 0), safe_div_modern(10, 0));
-    show!("is_some_and", is_adult_classic(Some(20)), is_adult_modern(Some(20)));
-    show!("is_none_or", within_limit_classic(None, 99), within_limit_modern(None, 99));
-    show!("is_ok_and", is_even_str_classic("42"), is_even_str_modern("42"));
-    show!("let-else", first_word_len_classic("hello world"), first_word_len_modern("hello world"));
+    show!(
+        "then_some",
+        label_if_equal_classic(3, 3),
+        label_if_equal_modern(3, 3)
+    );
+    show!(
+        "then (lazy)",
+        safe_div_classic(10, 0),
+        safe_div_modern(10, 0)
+    );
+    show!(
+        "is_some_and",
+        is_adult_classic(Some(20)),
+        is_adult_modern(Some(20))
+    );
+    show!(
+        "is_none_or",
+        within_limit_classic(None, 99),
+        within_limit_modern(None, 99)
+    );
+    show!(
+        "is_ok_and",
+        is_even_str_classic("42"),
+        is_even_str_modern("42")
+    );
+    show!(
+        "let-else",
+        first_word_len_classic("hello world"),
+        first_word_len_modern("hello world")
+    );
     show!("matches!", is_vowel_classic('e'), is_vowel_modern('e'));
-    show!("zip", add_opt_classic(Some(1), Some(2)), add_opt_modern(Some(1), Some(2)));
-    show!("map_or", name_len_classic(Some("Long")), name_len_modern(Some("Long")));
-    show!("ok_or_else", require_port_classic(None), require_port_modern(None));
+    show!(
+        "zip",
+        add_opt_classic(Some(1), Some(2)),
+        add_opt_modern(Some(1), Some(2))
+    );
+    show!(
+        "map_or",
+        name_len_classic(Some("Long")),
+        name_len_modern(Some("Long"))
+    );
+    show!(
+        "ok_or_else",
+        require_port_classic(None),
+        require_port_modern(None)
+    );
     show!("as_deref", greet_classic(&None), greet_modern(&None));
 
     let mut v1 = vec![1, 2, 4];
     let mut v2 = v1.clone();
-    show!("pop_if", pop_if_even_classic(&mut v1), pop_if_even_modern(&mut v2));
+    show!(
+        "pop_if",
+        pop_if_even_classic(&mut v1),
+        pop_if_even_modern(&mut v2)
+    );
 
     let mut s1 = Some(42);
     let mut s2 = Some(42);
-    show!("take_if", take_if_big_classic(&mut s1), take_if_big_modern(&mut s2));
+    show!(
+        "take_if",
+        take_if_big_classic(&mut s1),
+        take_if_big_modern(&mut s2)
+    );
 
-    show!("is_sorted", is_sorted_classic(&[1, 2, 2, 3]), is_sorted_modern(&[1, 2, 2, 3]));
-    show!("chunk_by", count_runs_classic(&[1, 1, 2, 2, 2, 1]), count_runs_modern(&[1, 1, 2, 2, 2, 1]));
+    show!(
+        "is_sorted",
+        is_sorted_classic(&[1, 2, 2, 3]),
+        is_sorted_modern(&[1, 2, 2, 3])
+    );
+    show!(
+        "chunk_by",
+        count_runs_classic(&[1, 1, 2, 2, 2, 1]),
+        count_runs_modern(&[1, 1, 2, 2, 2, 1])
+    );
     show!("array::from_fn", squares_classic(), squares_modern());
     show!("div_ceil", pages_classic(21, 10), pages_modern(21, 10));
     show!("abs_diff", distance_classic(3, 10), distance_modern(3, 10));
@@ -294,7 +346,10 @@ mod tests {
             assert_eq!(is_adult_classic(age), is_adult_modern(age));
         }
         for limit in [None, Some(5), Some(10)] {
-            assert_eq!(within_limit_classic(limit, 7), within_limit_modern(limit, 7));
+            assert_eq!(
+                within_limit_classic(limit, 7),
+                within_limit_modern(limit, 7)
+            );
         }
         for s in ["42", "7", "abc", "", "-4"] {
             assert_eq!(is_even_str_classic(s), is_even_str_modern(s));
@@ -309,7 +364,12 @@ mod tests {
         for s in ["", "   ", "hello world", "  x y"] {
             assert_eq!(first_word_len_classic(s), first_word_len_modern(s));
         }
-        for (a, b) in [(Some(1), Some(2)), (Some(1), None), (None, Some(2)), (None, None)] {
+        for (a, b) in [
+            (Some(1), Some(2)),
+            (Some(1), None),
+            (None, Some(2)),
+            (None, None),
+        ] {
             assert_eq!(add_opt_classic(a, b), add_opt_modern(a, b));
         }
         for name in [None, Some("Long")] {
@@ -339,7 +399,13 @@ mod tests {
 
     #[test]
     fn slice_and_array_helpers_agree() {
-        for nums in [&[][..], &[1], &[1, 2, 2, 3], &[3, 2, 1], &[1, 1, 2, 2, 2, 1]] {
+        for nums in [
+            &[][..],
+            &[1],
+            &[1, 2, 2, 3],
+            &[3, 2, 1],
+            &[1, 1, 2, 2, 2, 1],
+        ] {
             assert_eq!(is_sorted_classic(nums), is_sorted_modern(nums));
             assert_eq!(count_runs_classic(nums), count_runs_modern(nums));
         }
@@ -349,11 +415,13 @@ mod tests {
     #[test]
     fn integer_helpers_agree() {
         for (items, per_page) in [(0, 10), (1, 10), (10, 10), (21, 10)] {
-            assert_eq!(pages_classic(items, per_page), pages_modern(items, per_page));
+            assert_eq!(
+                pages_classic(items, per_page),
+                pages_modern(items, per_page)
+            );
         }
         for (a, b) in [(3, 10), (10, 3), (5, 5)] {
             assert_eq!(distance_classic(a, b), distance_modern(a, b));
         }
     }
 }
-

@@ -87,14 +87,30 @@ fn apply_all(x: i32, steps: &[Box<dyn Fn(i32) -> i32>]) -> i32 {
 
 fn main() {
     println!("pairs(4)       : {:?}", pairs_functional(4));
-    println!("increases      : {} vs {}", count_increases_imperative(&[1, 3, 2, 4, 5]), count_increases_functional(&[1, 3, 2, 4, 5]));
-    println!("dot            : {} vs {}", dot_imperative(&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0]), dot_functional(&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0]));
-    println!("collatz_len(6) : {} vs {}", collatz_len_imperative(6), collatz_len_functional(6));
+    println!(
+        "increases      : {} vs {}",
+        count_increases_imperative(&[1, 3, 2, 4, 5]),
+        count_increases_functional(&[1, 3, 2, 4, 5])
+    );
+    println!(
+        "dot            : {} vs {}",
+        dot_imperative(&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0]),
+        dot_functional(&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0])
+    );
+    println!(
+        "collatz_len(6) : {} vs {}",
+        collatz_len_imperative(6),
+        collatz_len_functional(6)
+    );
 
     let add_one_then_double = compose(|x: i32| x + 1, |x| x * 2);
     println!("compose(3)     : {}", add_one_then_double(3));
 
-    let steps: Vec<Box<dyn Fn(i32) -> i32>> = vec![Box::new(|x| x + 1), Box::new(|x| x * 2), Box::new(|x| x - 3)];
+    let steps: Vec<Box<dyn Fn(i32) -> i32>> = vec![
+        Box::new(|x| x + 1),
+        Box::new(|x| x * 2),
+        Box::new(|x| x - 3),
+    ];
     println!("apply_all(3)   : {}", apply_all(3, &steps));
 }
 
@@ -112,7 +128,10 @@ mod tests {
     #[test]
     fn count_increases_agrees() {
         for nums in [&[][..], &[1], &[1, 3, 2, 4, 5], &[5, 4, 3]] {
-            assert_eq!(count_increases_imperative(nums), count_increases_functional(nums));
+            assert_eq!(
+                count_increases_imperative(nums),
+                count_increases_functional(nums)
+            );
         }
     }
 
@@ -139,4 +158,3 @@ mod tests {
         assert_eq!(apply_all(3, &steps), 8);
     }
 }
-

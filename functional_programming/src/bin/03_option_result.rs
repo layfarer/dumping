@@ -75,18 +75,48 @@ fn parse_valid_functional(items: &[&str]) -> Vec<i32> {
 }
 
 fn main() {
-    println!("port: {:?} vs {:?}", parse_port_imperative(Some(" 8080 ")), parse_port_functional(Some(" 8080 ")));
-    println!("port: {:?} vs {:?}", parse_port_imperative(Some("80")), parse_port_functional(Some("80")));
+    println!(
+        "port: {:?} vs {:?}",
+        parse_port_imperative(Some(" 8080 ")),
+        parse_port_functional(Some(" 8080 "))
+    );
+    println!(
+        "port: {:?} vs {:?}",
+        parse_port_imperative(Some("80")),
+        parse_port_functional(Some("80"))
+    );
 
-    let user = User { name: "Long".to_string() };
-    println!("name: {} vs {}", display_name_imperative(Some(&user)), display_name_functional(Some(&user)));
-    println!("name: {} vs {}", display_name_imperative(None), display_name_functional(None));
+    let user = User {
+        name: "Long".to_string(),
+    };
+    println!(
+        "name: {} vs {}",
+        display_name_imperative(Some(&user)),
+        display_name_functional(Some(&user))
+    );
+    println!(
+        "name: {} vs {}",
+        display_name_imperative(None),
+        display_name_functional(None)
+    );
 
     let good = ["1", "2", "3"];
     let bad = ["1", "x", "3"];
-    println!("parse all (good): {:?} vs {:?}", parse_all_imperative(&good), parse_all_functional(&good));
-    println!("parse all (bad) : {:?} vs {:?}", parse_all_imperative(&bad), parse_all_functional(&bad));
-    println!("parse valid     : {:?} vs {:?}", parse_valid_imperative(&bad), parse_valid_functional(&bad));
+    println!(
+        "parse all (good): {:?} vs {:?}",
+        parse_all_imperative(&good),
+        parse_all_functional(&good)
+    );
+    println!(
+        "parse all (bad) : {:?} vs {:?}",
+        parse_all_imperative(&bad),
+        parse_all_functional(&bad)
+    );
+    println!(
+        "parse valid     : {:?} vs {:?}",
+        parse_valid_imperative(&bad),
+        parse_valid_functional(&bad)
+    );
 }
 
 #[cfg(test)]
@@ -95,7 +125,14 @@ mod tests {
 
     #[test]
     fn port_agrees() {
-        for s in [None, Some("80"), Some("8080"), Some(" 3000 "), Some("abc"), Some("99999")] {
+        for s in [
+            None,
+            Some("80"),
+            Some("8080"),
+            Some(" 3000 "),
+            Some("abc"),
+            Some("99999"),
+        ] {
             assert_eq!(parse_port_imperative(s), parse_port_functional(s));
         }
     }
@@ -103,7 +140,10 @@ mod tests {
     #[test]
     fn display_name_agrees() {
         let user = User { name: "A".into() };
-        assert_eq!(display_name_imperative(Some(&user)), display_name_functional(Some(&user)));
+        assert_eq!(
+            display_name_imperative(Some(&user)),
+            display_name_functional(Some(&user))
+        );
         assert_eq!(display_name_imperative(None), display_name_functional(None));
     }
 
@@ -117,7 +157,9 @@ mod tests {
     #[test]
     fn parse_valid_agrees() {
         let items = ["1", "x", "3", "", "-4"];
-        assert_eq!(parse_valid_imperative(&items), parse_valid_functional(&items));
+        assert_eq!(
+            parse_valid_imperative(&items),
+            parse_valid_functional(&items)
+        );
     }
 }
-

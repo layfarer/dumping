@@ -91,13 +91,25 @@ fn main() {
     println!("word freq (functional): {b:?}");
 
     let nums = [1, 2, 3, 4, 5];
-    println!("running total: {:?} vs {:?}", running_total_imperative(&nums), running_total_functional(&nums));
+    println!(
+        "running total: {:?} vs {:?}",
+        running_total_imperative(&nums),
+        running_total_functional(&nums)
+    );
 
     let words = ["a", "bbb", "cc", "ddd"];
-    println!("longest word : {:?} vs {:?}", longest_word_imperative(&words), longest_word_functional(&words));
+    println!(
+        "longest word : {:?} vs {:?}",
+        longest_word_imperative(&words),
+        longest_word_functional(&words)
+    );
 
     let big = [i32::MAX, 1];
-    println!("checked sum  : {:?} vs {:?}", checked_sum_imperative(&big), checked_sum_functional(&big));
+    println!(
+        "checked sum  : {:?} vs {:?}",
+        checked_sum_imperative(&big),
+        checked_sum_functional(&big)
+    );
 }
 
 #[cfg(test)]
@@ -113,22 +125,30 @@ mod tests {
     #[test]
     fn running_total_agrees() {
         for nums in [&[][..], &[5], &[1, -2, 3, -4]] {
-            assert_eq!(running_total_imperative(nums), running_total_functional(nums));
+            assert_eq!(
+                running_total_imperative(nums),
+                running_total_functional(nums)
+            );
         }
     }
 
     #[test]
     fn longest_word_agrees() {
         for words in [&[][..], &["a"], &["a", "bb", "cc"], &["xyz", "ab"]] {
-            assert_eq!(longest_word_imperative(words), longest_word_functional(words));
+            assert_eq!(
+                longest_word_imperative(words),
+                longest_word_functional(words)
+            );
         }
     }
 
     #[test]
     fn checked_sum_agrees() {
-        assert_eq!(checked_sum_imperative(&[1, 2, 3]), checked_sum_functional(&[1, 2, 3]));
+        assert_eq!(
+            checked_sum_imperative(&[1, 2, 3]),
+            checked_sum_functional(&[1, 2, 3])
+        );
         assert_eq!(checked_sum_imperative(&[i32::MAX, 1]), None);
         assert_eq!(checked_sum_functional(&[i32::MAX, 1]), None);
     }
 }
-
