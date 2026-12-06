@@ -16,7 +16,7 @@ fn pairs_functional(n: u32) -> Vec<(u32, u32)> {
     // Nested loops become `flat_map` over an inner `map`.
     // `move` is needed so the inner closure copies `i`.
     (1..=n)
-        .flat_map(|i| ((i + 1)..=n).map(move |j| (i, j)))
+        .flat_map(|i| (i + 1..=n).map(move |j| (i, j)))
         .collect()
 }
 
