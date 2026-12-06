@@ -73,7 +73,10 @@ fn csv_imperative(nums: &[i32]) -> String {
 
 fn csv_functional(nums: &[i32]) -> String {
     // map + collect + join removes the "is this the first element?" special case.
-    nums.iter().map(i32::to_string).collect::<Vec<_>>().join(",")
+    nums.iter()
+        .map(i32::to_string)
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 // ---------- Task 5: split into evens and odds ----------
@@ -99,11 +102,31 @@ fn split_even_odd_functional(nums: &[i32]) -> (Vec<i32>, Vec<i32>) {
 fn main() {
     let nums = [3, -1, 4, 1, -5, 9, 2, 6];
 
-    println!("sum even squares : {} vs {}", sum_even_squares_imperative(&nums), sum_even_squares_functional(&nums));
-    println!("first negative   : {:?} vs {:?}", first_negative_imperative(&nums), first_negative_functional(&nums));
-    println!("all positive     : {} vs {}", all_positive_imperative(&nums), all_positive_functional(&nums));
-    println!("csv              : {} vs {}", csv_imperative(&nums), csv_functional(&nums));
-    println!("split even/odd   : {:?} vs {:?}", split_even_odd_imperative(&nums), split_even_odd_functional(&nums));
+    println!(
+        "sum even squares : {} vs {}",
+        sum_even_squares_imperative(&nums),
+        sum_even_squares_functional(&nums)
+    );
+    println!(
+        "first negative   : {:?} vs {:?}",
+        first_negative_imperative(&nums),
+        first_negative_functional(&nums)
+    );
+    println!(
+        "all positive     : {} vs {}",
+        all_positive_imperative(&nums),
+        all_positive_functional(&nums)
+    );
+    println!(
+        "csv              : {} vs {}",
+        csv_imperative(&nums),
+        csv_functional(&nums)
+    );
+    println!(
+        "split even/odd   : {:?} vs {:?}",
+        split_even_odd_imperative(&nums),
+        split_even_odd_functional(&nums)
+    );
 }
 
 #[cfg(test)]
@@ -115,12 +138,20 @@ mod tests {
     #[test]
     fn both_styles_agree() {
         for nums in CASES {
-            assert_eq!(sum_even_squares_imperative(nums), sum_even_squares_functional(nums));
-            assert_eq!(first_negative_imperative(nums), first_negative_functional(nums));
+            assert_eq!(
+                sum_even_squares_imperative(nums),
+                sum_even_squares_functional(nums)
+            );
+            assert_eq!(
+                first_negative_imperative(nums),
+                first_negative_functional(nums)
+            );
             assert_eq!(all_positive_imperative(nums), all_positive_functional(nums));
             assert_eq!(csv_imperative(nums), csv_functional(nums));
-            assert_eq!(split_even_odd_imperative(nums), split_even_odd_functional(nums));
+            assert_eq!(
+                split_even_odd_imperative(nums),
+                split_even_odd_functional(nums)
+            );
         }
     }
 }
-
