@@ -1,73 +1,68 @@
 mod lexer;
 mod parser;
 
-use std::{env, fs, process};
+use std::{env, fs, path::PathBuf, process};
 
+use clap::{Parser as ClapParser, Subcommand as ClapSubcommand};
+
+use crate::lexer::token::{Token, TokenError, TokenResult};
 use crate::lexer::tokenizer::tokenize;
 use crate::parser::Parser;
 
-fn main() {
-    let args: Vec<_> = env::args().collect();
-    if args.len() < 3 {
-        eprintln!("Usage: {} tokenize <filename>", args[0]);
-        return;
+#[derive(ClapSubcommand)]
+enum Commands {
+    Parse { filename: PathBuf },
+    Tokenize { filename: PathBuf },
+}
+
+#[derive(ClapParser)]
+#[command(version, about, long_about = None)]
+struct Args {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+fn tokenize_process_results(
+    results: Vec<TokenResult>,
+    ok: impl Fn(Token),
+    err: impl Fn(TokenError),
+) {
+    let mut errors = false;
+    for res in results {
+        match res {
+            Ok(token) => ok(token),
+            Err(e) => {
+                err(e);
+                errors = true;
+            }
+        }
     }
+    errors.then(|| process::exit(65));
+}
 
-    let command = &args[1];
-    let filename = &args[2];
+fn tokenize_source(filename: &PathBuf) -> Vec<TokenResult> {
+    let file_content = fs::read_to_string(filename).unwrap_or_else(|_| {
+        eprintln!("failed to read file {}", filename.display());
+        String::new()
+    });
+    tokenize(file_content.chars().peekable())
+}
 
-    match command.as_str() {
-        "tokenize" => {
-            let file_content = fs::read_to_string(filename).unwrap_or_else(|_| {
-                eprintln!("failed to read file {filename}");
-                String::new()
-            });
-            let mut errors = false;
-            let results = tokenize(file_content.chars().peekable());
+fn main() {
+    let args = Args::parse();
 
-            for res in results {
-                match res {
-                    Ok(tok) => println!("{tok}"),
-                    Err(e) => {
-                        eprintln!("{e}");
-                        errors = true;
-                    }
-                }
-            }
-            if errors {
-                process::exit(65);
-            }
+    match args.command {
+        Commands::Tokenize { filename } => {
+            let results = tokenize_source(&filename);
+            tokenize_process_results(
+                results,
+                |token| println!("{token}"),
+                |err| eprintln!("{err}"),
+            );
         }
-        "parse" => {
-            let file_content = fs::read_to_string(filename).unwrap_or_else(|_| {
-                eprintln!("Failed to read file {filename}");
-                String::new()
-            });
-            let mut errors = false;
-            let results = tokenize(file_content.chars().peekable());
-            let mut tokens = Vec::new();
-            for res in results {
-                match res {
-                    Ok(token) => tokens.push(token),
-                    Err(e) => {
-                        eprintln!("{e}");
-                        errors = true;
-                    }
-                }
-            }
-            if errors {
-                process::exit(65);
-            }
+        Commands::Parse { filename } => {
 
-            let mut p = Parser::new(tokens);
-            match p.expression() {
-                Ok(v) => println!("{v}"),
-                Err(e) => {
-                    eprintln!("{e}");
-                    process::exit(65);
-                }
-            }
         }
-        _ => eprintln!("Unknown command: {command}"),
+        _ => eprintln!("Unknown command: {}", args.command),
     }
 }
