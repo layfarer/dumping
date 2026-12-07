@@ -24,7 +24,7 @@ struct Args {
 
 fn tokenize_process_results(
     results: Vec<TokenResult>,
-    ok: impl Fn(Token),
+    mut ok: impl FnMut(Token),
     err: impl Fn(TokenError),
 ) {
     let mut errors = false;
@@ -61,8 +61,9 @@ fn main() {
             );
         }
         Commands::Parse { filename } => {
-
+            let results = tokenize_source(&filename);
+            let mut tokens: Vec<Token> = Vec::new();
+            tokenize_process_results(results, |tok| tokens.push(tok), |err| eprintln!("{err}"));
         }
-        _ => eprintln!("Unknown command: {}", args.command),
     }
 }
