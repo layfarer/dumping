@@ -58,7 +58,7 @@ impl Parser {
     }
 
     fn primary(&mut self) -> Option<Expression> {
-        let c = self.current_token()?;
+        let c = self.current_token();
 
         let result = match (&c.ttype, &c.literal) {
             (TokenType::Number, TokenLiteral::Number(n)) => {
@@ -76,7 +76,9 @@ impl Parser {
             (TokenType::LParen, _) => {
                 self.consume();
                 let group = self.expression()?;
-                self.check_current(&TokenType::RParen)?;
+                if !self.check_current(&TokenType::RParen) {
+                    return None;
+                }
                 Expression::Group(Box::new(group))
             }
             _ => {
@@ -85,7 +87,7 @@ impl Parser {
             }
         };
 
-        self.index += 1;
+        self.consume();
         Some(result)
     }
 
@@ -110,29 +112,29 @@ impl Parser {
         Some(expression)
     }
 
-    fn current_token(&self) -> Option<&Token> {
-        self.tokens.get(self.index)
+    fn current_token(&self) -> &Token {
+        &self.tokens[self.index]
     }
 
-    fn consume(&mut self) -> Option<&Token> {
+    fn consume(&mut self) -> &Token {
         let previous = self.index;
         self.current_token()
-            .is_some_and(|t| t.ttype != TokenType::Eof)
+            .ttype
+            .ne(&TokenType::Eof)
             .then(|| self.index += 1);
-        self.tokens.get(previous)
+        &self.tokens[previous]
     }
 
     fn match_current(&mut self, token_types: &[TokenType]) -> Option<&Token> {
         token_types
             .iter()
-            .any(|ttype| self.check_current(ttype).is_some())
+            .any(|ttype| self.check_current(ttype))
             .then(|| self.consume())
-            .flatten()
     }
 
-    fn check_current(&self, token_type: &TokenType) -> Option<&Token> {
-        self.current_token()
-            .filter(|t| t.ttype != TokenType::Eof && t.ttype == *token_type)
+    fn check_current(&self, token_type: &TokenType) -> bool {
+        let current_token = self.current_token();
+        current_token.ttype != TokenType::Eof && current_token.ttype == *token_type
     }
 }
 
@@ -205,10 +207,7 @@ mod tests {
     fn test_current_token() {
         let tokens = vec![dummy_token(TokenType::Identifier)];
         let parser = Parser::new(tokens);
-        assert_eq!(
-            parser.current_token(),
-            Some(&dummy_token(TokenType::Identifier))
-        );
+        assert_eq!(parser.current_token(), &dummy_token(TokenType::Identifier),);
     }
 
     #[test]
@@ -237,10 +236,7 @@ mod tests {
 
     #[test]
     fn test_primary_nil() {
-        let tokens = vec![
-            dummy_token(TokenType::Reserved(Keyword::Nil)),
-            Token::eof(),
-        ];
+        let tokens = vec![dummy_token(TokenType::Reserved(Keyword::Nil)), Token::eof()];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
         assert_eq!(result, Some(Expression::Literal(Literal::Nil)));
@@ -334,8 +330,8 @@ mod tests {
         ];
         let mut parser = Parser::new(tokens);
         let previous = parser.consume();
-        assert_eq!(previous, Some(&dummy_token(TokenType::Identifier)));
-        assert_eq!(parser.current_token(), Some(&dummy_token(TokenType::Plus)));
+        assert_eq!(previous, &dummy_token(TokenType::Identifier));
+        assert_eq!(parser.current_token(), (&dummy_token(TokenType::Plus)));
     }
 
     #[test]
@@ -344,32 +340,23 @@ mod tests {
         let mut parser = Parser::new(tokens);
         parser.consume();
         let previous = parser.consume();
-        assert_eq!(previous, Some(&Token::eof()));
-        assert_eq!(parser.current_token(), Some(&Token::eof()));
+        assert_eq!(previous, &Token::eof());
+        assert_eq!(parser.current_token(), &Token::eof());
     }
 
     #[test]
     fn test_consume_empty() {
         let mut parser = Parser::new(Vec::new());
         let previous = parser.consume();
-        assert_eq!(
-            previous,
-            Some(&Token::eof())
-        );
-        assert_eq!(
-            parser.current_token(),
-            Some(&Token::eof())
-        )
+        assert_eq!(previous, &Token::eof());
+        assert_eq!(parser.current_token(), &Token::eof());
     }
 
     #[test]
     fn test_check_current_true() {
         let tokens = vec![dummy_token(TokenType::Plus)];
         let parser = Parser::new(tokens);
-        assert_eq!(
-            parser.check_current(&TokenType::Plus),
-            Some(&dummy_token(TokenType::Plus))
-        );
+        assert!(parser.check_current(&TokenType::Plus),);
         assert_eq!(parser.index, 0);
     }
 
@@ -377,7 +364,7 @@ mod tests {
     fn test_check_current_false() {
         let tokens = vec![dummy_token(TokenType::Plus)];
         let parser = Parser::new(tokens);
-        assert!(parser.check_current(&TokenType::Number).is_none());
+        assert!(!parser.check_current(&TokenType::Number));
         assert_eq!(parser.index, 0);
     }
 
@@ -385,7 +372,7 @@ mod tests {
     fn test_check_current_end() {
         let tokens = vec![Token::eof()];
         let parser = Parser::new(tokens);
-        assert!(parser.check_current(&TokenType::Eof).is_none());
+        assert!(!parser.check_current(&TokenType::Eof));
         assert_eq!(parser.index, 0);
     }
 
@@ -1028,10 +1015,7 @@ mod tests {
         ];
         let mut parser = Parser::new(tokens);
         parser.consume();
-        assert_eq!(
-            parser.current_token(),
-            Some(&Token::eof())
-        );
+        assert_eq!(parser.current_token(), &Token::eof());
         assert_eq!(parser.index, 1);
     }
 
@@ -1045,10 +1029,7 @@ mod tests {
         }];
         let mut parser = Parser::new(tokens);
         parser.consume();
-        assert_eq!(
-            parser.current_token(),
-            Some(&Token::eof())
-        );
+        assert_eq!(parser.current_token(), &Token::eof());
         assert_eq!(parser.index, 1);
     }
 
@@ -1057,10 +1038,8 @@ mod tests {
         let tokens = Vec::new();
         let mut parser = Parser::new(tokens);
         parser.consume();
-        assert_eq!(
-            parser.current_token(),
-            Some(&Token::eof())
-        );
+        assert_eq!(parser.current_token(), &Token::eof());
         assert_eq!(parser.index, 0);
     }
 }
+
