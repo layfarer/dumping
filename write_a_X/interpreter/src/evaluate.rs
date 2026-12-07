@@ -2,10 +2,12 @@ use crate::expression::{Expression, Literal};
 
 pub type EvaluationResult<T> = Result<T, EvaluationError>;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub enum Value {
     Boolean(bool),
     Nill,
+    Number(f64),
+    String(String),
 }
 
 impl std::fmt::Display for Value {
@@ -13,6 +15,8 @@ impl std::fmt::Display for Value {
         match self {
             Self::Boolean(b) => write!(f, "{b}"),
             Self::Nill => f.write_str("nil"),
+            Self::Number(n) => write!(f, "{n}"),
+            Self::String(s) => f.write_str(s),
         }
     }
 }
@@ -42,6 +46,8 @@ pub fn evaluate(expression: &Expression) -> EvaluationResult<Value> {
     match expression {
         Expression::Literal(Literal::Boolean(b)) => Ok(Value::Boolean(*b)),
         Expression::Literal(Literal::Nil) => Ok(Value::Nill),
+        Expression::Literal(Literal::Number(n)) => Ok(Value::Number(*n)),
+        Expression::Literal(Literal::String(s)) => Ok(Value::String(s.to_owned())),
         _ => Err(EvaluationError::new(1, expression.to_string())),
     }
 }
@@ -66,5 +72,25 @@ mod tests {
     fn test_evaluate_literal_nil() {
         let expression = Expression::Literal(Literal::Nil);
         assert_eq!(evaluate(&expression), Ok(Value::Nill));
+    }
+
+    #[test]
+    fn test_evaluate_literal_number_integer() {
+        let expression = Expression::Literal(Literal::Number(42.0));
+        assert_eq!(evaluate(&expression), Ok(Value::Number(42.0)));
+    }
+
+    #[test]
+    fn test_evaluate_literal_number_float() {
+        let expression = Expression::Literal(Literal::Number(42.5));
+        assert_eq!(evaluate(&expression), Ok(Value::Number(42.5)));
+    }
+    #[test]
+    fn test_evaluate_literal_string() {
+        let expression = Expression::Literal(Literal::String("hello rust".to_string()));
+        assert_eq!(
+            evaluate(&expression),
+            Ok(Value::String("hello rust".to_string()))
+        );
     }
 }
