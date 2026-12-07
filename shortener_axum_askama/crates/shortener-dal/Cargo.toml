@@ -2,5 +2,18 @@
 name = "shortener-dal"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 
 [dependencies]
+shortener-core = { workspace = true }
+entity = { workspace = true }
+migration = { workspace = true }
+sea-orm = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+tempfile = "3.27"
