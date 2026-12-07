@@ -1,4 +1,5 @@
 use crate::expression::{Expression, Literal};
+use crate::token::{Token, TokenType};
 
 pub type EvaluationResult<T> = Result<T, EvaluationError>;
 
@@ -49,13 +50,49 @@ pub fn evaluate(expression: &Expression) -> EvaluationResult<Value> {
         Expression::Literal(Literal::Nil) => Ok(Value::Nill),
         Expression::Literal(Literal::Number(n)) => Ok(Value::Number(*n)),
         Expression::Literal(Literal::String(s)) => Ok(Value::String(s.to_owned())),
+        Expression::Unary { operator, right } => evaluate_unary(operator, right),
         _ => Err(EvaluationError::new(1, expression.to_string())),
+    }
+}
+
+fn evaluate_unary(operator: &Token, right: &Expression) -> EvaluationResult<Value> {
+    let value = evaluate(right)?;
+
+    match operator.ttype {
+        TokenType::Bang => match value {
+            Value::Boolean(b) => Ok(Value::Boolean(!b)),
+            Value::Number(_) => Ok(Value::Boolean(false)),
+            Value::Nill => Ok(Value::Boolean(true)),
+            Value::String(_) => Ok(Value::Boolean(false)),
+        },
+        TokenType::Minus => match value {
+            Value::Number(n) => Ok(Value::Number(-n)),
+            _ => Err(EvaluationError::new(1, "Operand must be a number")),
+        },
+        _ => unreachable!("Invalid unary operator: {:?}", operator.ttype),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::token::TokenLiteral;
+
+    fn dummy_token(ttype: TokenType) -> Token {
+        Token {
+            ttype,
+            lexeme: String::new(),
+            literal: TokenLiteral::Null,
+            line: 1,
+        }
+    }
+
+    fn dummy_unary_expression(ttype: TokenType, right: Expression) -> Expression {
+        Expression::Unary {
+            operator: dummy_token(ttype),
+            right: Box::new(right),
+        }
+    }
 
     #[test]
     fn test_evaluate_literal_true() {
@@ -107,5 +144,109 @@ mod tests {
             Expression::Literal(Literal::Number(42.5)),
         ))));
         assert_eq!(evaluate(&expression), Ok(Value::Number(42.5)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_bang_true() {
+        let expression =
+            dummy_unary_expression(TokenType::Bang, Expression::Literal(Literal::Boolean(true)));
+        assert_eq!(evaluate(&expression), Ok(Value::Boolean(false)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_bang_false() {
+        let expression = dummy_unary_expression(
+            TokenType::Bang,
+            Expression::Literal(Literal::Boolean(false)),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Boolean(true)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_bang_number() {
+        let expression =
+            dummy_unary_expression(TokenType::Bang, Expression::Literal(Literal::Number(42.0)));
+        assert_eq!(evaluate(&expression), Ok(Value::Boolean(false)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_bang_zero() {
+        let expression =
+            dummy_unary_expression(TokenType::Bang, Expression::Literal(Literal::Number(0.0)));
+        assert_eq!(evaluate(&expression), Ok(Value::Boolean(false)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_bang_nil() {
+        let expression = dummy_unary_expression(TokenType::Bang, Expression::Literal(Literal::Nil));
+        assert_eq!(evaluate(&expression), Ok(Value::Boolean(true)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_double_bang_boolean() {
+        let expression = dummy_unary_expression(
+            TokenType::Bang,
+            dummy_unary_expression(TokenType::Bang, Expression::Literal(Literal::Boolean(true))),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Boolean(true)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_minus_number() {
+        let expression =
+            dummy_unary_expression(TokenType::Minus, Expression::Literal(Literal::Number(42.0)));
+        assert_eq!(evaluate(&expression), Ok(Value::Number(-42.0)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_double_minus_number() {
+        let expression = dummy_unary_expression(
+            TokenType::Minus,
+            dummy_unary_expression(TokenType::Minus, Expression::Literal(Literal::Number(42.0))),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(42.0)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_minus_group() {
+        let expression = dummy_unary_expression(
+            TokenType::Minus,
+            Expression::Group(Box::new(Expression::Literal(Literal::Number(42.0)))),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(-42.0)));
+    }
+
+    #[test]
+    fn test_evaluate_unary_minus_boolean() {
+        let expression = dummy_unary_expression(
+            TokenType::Minus,
+            Expression::Literal(Literal::Boolean(true)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_unary_minus_string() {
+        let expression = dummy_unary_expression(
+            TokenType::Minus,
+            Expression::Literal(Literal::String(String::from("Some string"))),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_unary_minus_nil() {
+        let expression =
+            dummy_unary_expression(TokenType::Minus, Expression::Literal(Literal::Nil));
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_unary_propagates_error() {
+        let expression = dummy_unary_expression(
+            TokenType::Bang,
+            dummy_unary_expression(TokenType::Minus, Expression::Literal(Literal::Nil)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
     }
 }

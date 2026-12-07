@@ -9,8 +9,8 @@ pub enum Expression {
         right: Box<Self>,
     },
     Binary {
-        operator: Token,
         left: Box<Self>,
+        operator: Token,
         right: Box<Self>,
     },
 }
