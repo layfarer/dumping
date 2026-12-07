@@ -7,7 +7,7 @@ process** (monolith) or **as separate processes** (microservices).
 
 - **Backend:** Axum, SQLx (PostgreSQL), a custom Redis module for sessions
 - **Frontend:** React 18, bundled with esbuild and Bun, with a small Rust → WebAssembly helper
-- **Deployment:** Docker Compose locally; AWS (ALB + ACM, EC2, RDS) in production
+- **Deployment:** Docker Compose locally. AWS (ALB + ACM, EC2, RDS) in production
 
 This file explains **what the project is and how to run and test it**. For a
 code-level explanation of the architecture, design choices and limitations, see
@@ -61,7 +61,7 @@ operating the deployments (Docker, Docker Hub, AWS, HTTPS, Nginx), see
 Ingress currently assembles the frontend, auth router, and to-do router into one
 Axum process. The routers call their core and data-access layers in-process. In
 the default `auth-core-postgres` build, the standalone to-do server opens the auth
-database pool to resolve Redis sessions to numeric user IDs; in the
+database pool to resolve Redis sessions to numeric user IDs. in the
 `auth-http` build, it resolves users through the auth HTTP service instead.
 `to-do-axum-server` and `auth-axum-server` also contain standalone server entry
 points (used by the microservice layout).
@@ -95,7 +95,7 @@ In production, traffic reaches ingress through an AWS Application Load Balancer
   handling HTTP routing or SQL details.
 - **DAL** (`nanoservices/*/dal/`): owns database schemas, migrations and
   PostgreSQL queries. Auth and to-do data live in **separate databases**.
-- **User-session cache**: `cache-client` sends session commands; `cache-module`
+- **User-session cache**: `cache-client` sends session commands. `cache-module`
   implements them inside Redis. A to-do request resolves the JWT's unique ID to
   a cached numeric user ID.
 - **Glue**: shared utilities used by every layer.
@@ -196,7 +196,7 @@ In production the frontend is served from the same origin as the API.
 - `psql` (PostgreSQL client) for `scripts/clean_db.sh`
 
 The image build uses Bun (no Node.js or npm needed) and `wasm-pack` inside its
-build stage; the remote build server runs Docker to execute that image build.
+build stage. the remote build server runs Docker to execute that image build.
 
 ### Configuration
 
@@ -264,10 +264,10 @@ The script is intentionally limited to PostgreSQL URLs on `localhost` or
 `127.0.0.1`. It requires the local Redis `cache` service to be running, removes
 only keys in the `user_session_*` namespace, then truncates application tables
 in both databases while preserving schemas and SQLx migration history.
-The SQL uses `CONTINUE IDENTITY`, so sequences are **not** reset; this avoids
+The SQL uses `CONTINUE IDENTITY`, so sequences are **not** reset. this avoids
 reusing old `users.id` values. The script currently prints the stale message
 “Sequences will restart” before confirmation, which does not match the SQL it
-executes. The script asks you to type `CLEAN to_do auth` before changing data;
+executes. The script asks you to type `CLEAN to_do auth` before changing data.
 use `--yes`
 only for non-interactive use after verifying the targets. Do not use this helper
 against production or a remote database.
@@ -291,14 +291,14 @@ allows that origin through CORS (`FRONTEND_DEV_ORIGIN`).
 
 All settings come from environment variables (loaded from `.env` by `dotenvy`
 for host processes). Values without `DOCKER` in their name are for processes on
-your machine; `*_DOCKER_*` values use Compose service names (`postgres`, `auth`,
+your machine. `*_DOCKER_*` values use Compose service names (`postgres`, `auth`,
 `to_do`, `cache`) and are read by the Compose fragments.
 
 | Variable | Used by | Meaning |
 |---|---|---|
 | `JWT_SECRET` | all servers | HMAC key for JWTs. At least 32 characters. |
 | `POSTGRES_PASSWORD` | Compose, URLs | Password of the local PostgreSQL user `username`. |
-| `REDIS_PASSWORD` | Compose, URLs, `clean_db.sh` | Redis `requirepass`; `clean_db.sh` uses it to remove only `user_session_*` keys. |
+| `REDIS_PASSWORD` | Compose, URLs, `clean_db.sh` | Redis `requirepass`. `clean_db.sh` uses it to remove only `user_session_*` keys. |
 | `TO_DO_DB_URL`, `AUTH_DB_URL` | ingress, servers, `clean_db.sh` | PostgreSQL URLs. |
 | `TO_DO_MAX_CONNECTIONS`, `AUTH_MAX_CONNECTIONS` | servers | Pool sizes (default 5). |
 | `CACHE_API_URL` | servers | Redis URL, `redis://:PASSWORD@host:6379`. |
@@ -312,7 +312,7 @@ your machine; `*_DOCKER_*` values use Compose service names (`postgres`, `auth`,
 | `COMPUTE_PLATFORM` | Compose | Platform of the `compute-unit` image (`linux/amd64` or `linux/arm64`). |
 | `TODO_DOCKER_DB_URL`, `AUTH_DOCKER_DB_URL`, `CACHE_DOCKER_URL`, `TODO_DOCKER_API_URL`, `AUTH_DOCKER_API_URL`, `INGRESS_DOCKER_API_URL` | Compose fragments | In-network endpoints. |
 
-Production uses a separate file, `deployment/.env.production`; see the
+Production uses a separate file, `deployment/.env.production`. see the
 [deployment guide](devops_handbook.md#45-configure-deploymentenvproduction).
 
 ## Test
@@ -334,7 +334,7 @@ This runs:
   PostgreSQL-backed check that two users can use the same title and that one
   user cannot read, update or delete another user's items, plus the Basic-auth
   parser, the in-memory to-do lifecycle and the ingress routing and rate-limit
-  tests;
+  tests.
 - frontend URL/utility tests, TypeScript type checking and the frontend build.
 
 When running the PostgreSQL integration test directly instead of using the
@@ -349,7 +349,7 @@ cargo test -p to-do-dal --features sqlx-postgres --test postgres -- --nocapture
 ```
 
 `DATABASE_URL must be set: EnvVar(NotPresent)` means this SQLx test process did
-not receive that environment variable; it is not a failure of either ownership
+not receive that environment variable. it is not a failure of either ownership
 query by itself.
 
 ### Redis module behaviour
@@ -357,7 +357,7 @@ query by itself.
 CI builds the Redis image and runs a behaviour test covering login, update,
 refresh on the 20th request, replacement of an old session by a new login,
 stale-token rejection, logout, and the presence of a Redis TTL. The script checks
-that a TTL is configured; it does not wait for the key to physically expire or
+that a TTL is configured. it does not wait for the key to physically expire or
 exercise the `TIMEOUT` branch. To run it yourself:
 
 ```sh
@@ -393,7 +393,7 @@ validation.
 
 | Layout | What runs | Typical use | Guide |
 |---|---|---|---|
-| Native | ingress on the host; PostgreSQL and Redis in Compose | Development | [Run locally](#run-locally) |
+| Native | ingress on the host. PostgreSQL and Redis in Compose | Development | [Run locally](#run-locally) |
 | Monolith (Compose) | `ingress` + Nginx with a self-signed certificate | Trying the production shape on one machine | [§3.1](devops_handbook.md#31-monolith-ingress--nginx-with-https) |
 | Microservices (Compose) | `auth`, `to_do` and a frontend Nginx as separate processes | Exploring the nanoservice split | [§3.2](devops_handbook.md#32-microservices) |
 | AWS production | ALB (HTTPS) → EC2 (Nginx, ingress, Redis) → RDS PostgreSQL | Real deployment | [§4](devops_handbook.md#4-aws-production-deployment) |
@@ -406,8 +406,8 @@ validation.
 - No email verification, password reset or account deletion.
 - The JWT is kept in `localStorage`. The strict CSP reduces XSS risk, but an
   HttpOnly cookie would be safer.
-- Rate limits are per IP only; there is no per-account lockout.
-- Only one active session is supported per user; logging in elsewhere
+- Rate limits are per IP only. there is no per-account lockout.
+- Only one active session is supported per user. logging in elsewhere
   invalidates the previous login. The Redis session store is not persistent,
   so restarting Redis invalidates all sessions.
 - The to-do database stores the numeric auth `users.id` as text and cannot
@@ -417,5 +417,5 @@ validation.
   same identity relationship.
 - `GET /api/v1/get` has a hard limit of 1,000 items and does not yet provide
   pagination.
-- `/healthz` is a liveness check only; it does not prove PostgreSQL and Redis
+- `/healthz` is a liveness check only. it does not prove PostgreSQL and Redis
   are ready.

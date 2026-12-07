@@ -22,7 +22,7 @@ deployment. For what the application is and how to run it for development, see
 ## 1. Overview
 
 There are three ways to run the containers. All of them use the same image,
-`compute-unit`, built from the root `Dockerfile`; only the command and the
+`compute-unit`, built from the root `Dockerfile`. only the command and the
 surrounding services differ.
 
 | Path | Compose files / tooling | TLS | Section |
@@ -76,11 +76,11 @@ and pulled by the production EC2 instance:
 | Web server | EC2 `t3.small`, 20 GiB encrypted gp3 root volume, IMDSv2 required, Elastic IP |
 | Database | RDS PostgreSQL 18, `db.t3.micro`, 20 GiB encrypted gp3, private, single-AZ, TLS required |
 | Security groups | ALB: 80/443 from anywhere. Web server: 80 from the ALB only, 22 from your IP only. Database: 5432 from the web server only |
-| Build server (separate stack) | EC2 `m7i-flex.large`, 60 GiB encrypted volume, used only to build images; it has its own public IP and SSH allowlist |
+| Build server (separate stack) | EC2 `m7i-flex.large`, 60 GiB encrypted volume, used only to build images. it has its own public IP and SSH allowlist |
 
 Rough cost: the ALB, EC2/RDS instances, EBS volumes, public IPv4 addresses and
 RDS snapshots can continue to incur charges. Tear the build server down when
-you are not building (see [8](#8-tear-down)); inspect the account for unattached
+you are not building (see [8](#8-tear-down)). inspect the account for unattached
 EIPs and snapshots after teardown.
 
 ---
@@ -127,7 +127,7 @@ chmod 400 ~/.ssh/keys/rwp_remotebuild.pem
 
 ### Secrets
 
-Generate every secret with hex output; it is safe inside URLs:
+Generate every secret with hex output. it is safe inside URLs:
 
 ```sh
 openssl rand -hex 32   # JWT_SECRET
@@ -152,7 +152,7 @@ openssl rand -hex 16   # DB_PASSWORD, APP_DB_PASSWORD
 3. Copies only the binaries into `gcr.io/distroless/cc-debian12:nonroot`: no
    shell, no package manager, non-root user. The default command is `ingress`.
 
-The same `Dockerfile` builds for both CPU architectures; select one with
+The same `Dockerfile` builds for both CPU architectures. select one with
 `--platform`:
 
 ```sh
@@ -161,7 +161,7 @@ docker build --platform linux/arm64 -t compute-unit .    # ARM64 (uses emulation
 ```
 
 `INGRESS_URL` can be passed as a build argument
-(`--build-arg INGRESS_URL=...`); it only matters for the `localhost:3000` dev
+(`--build-arg INGRESS_URL=...`). it only matters for the `localhost:3000` dev
 server, because the built frontend otherwise calls its own origin.
 
 **`redis-cache`** (`nanoservices/user-session-cache/cache-module/Dockerfile`)
@@ -188,7 +188,7 @@ container that terminates TLS with a self-signed certificate.
 
    This writes `ingress/self.crt` and `ingress/self.key` (valid 365 days, for
    `localhost`/`127.0.0.1`). Both are excluded from Git and from the Docker build
-   context; the generated private key must not be committed.
+   context. the generated private key must not be committed.
 
 2. Start the stack from the repository root:
 
@@ -206,7 +206,7 @@ container that terminates TLS with a self-signed certificate.
    `./scripts/create_user.sh you@example.com` (the helper needs `xh`). The helper
    sources `.env` after process startup, so a one-off shell prefix for
    `INGRESS_URL` is overwritten when `.env` already defines it. The helper also
-   does not expose an insecure-TLS flag; if `xh` rejects the self-signed
+   does not expose an insecure-TLS flag. if `xh` rejects the self-signed
    certificate, trust the generated certificate in your local client or use a
    separately invoked HTTP client with an explicit development-only certificate
    override.
@@ -214,7 +214,7 @@ container that terminates TLS with a self-signed certificate.
 Notes:
 
 - Port 80 redirects to HTTPS. Ingress is also published on `127.0.0.1:8001`
-  only, for debugging; it is not reachable from other machines.
+  only, for debugging. it is not reachable from other machines.
 - The fragment sets `TRUST_PROXY=1`, so rate limiting uses the client IP that
   Nginx passes in `X-Real-IP`.
 - `ingress/nginx.conf` is a **template** loaded into
@@ -316,12 +316,12 @@ or private-subnet architecture for you.
    `set_real_ip_from` in `deployment/nginx.conf` before deployment. The current
    data source selects **all subnets in the default VPC**, rather than explicitly
    selecting public ALB subnets and isolated DB subnets. It therefore assumes a
-   vanilla default VPC; adding custom/private subnets to that VPC can change what
+   vanilla default VPC. adding custom/private subnets to that VPC can change what
    the ALB and RDS subnet group receive. If the default VPC is missing, lacks two
    suitable AZ subnets, or has ALB subnets with insufficient address space, the
    current IaC will fail or the ALB may not have enough addresses to scale. See
    AWS's [ALB subnet requirements](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html).
-4. **Create the EC2 key pair.** The default name is `rwp_remotebuild`; the same
+4. **Create the EC2 key pair.** The default name is `rwp_remotebuild`. the same
    key is used to SSH to both the temporary build server and production EC2.
    Key pairs are Region-specific. Create it once and store the private key
    securely:
@@ -333,29 +333,29 @@ or private-subnet architecture for you.
    chmod 400 ~/.ssh/keys/rwp_remotebuild.pem
    ```
 
-   If the key pair already exists, AWS will not return its private key again;
+   If the key pair already exists, AWS will not return its private key again.
    use the original `.pem` file or create a new key pair and update
    `ssh_key_name`/`SSH_KEY_PATH` consistently.
 5. **Know the SSH source IP.** The deployment script detects your current public
    IPv4 address from `checkip.amazonaws.com` and uses `<your-ip>/32` for TCP 22.
    If you use a VPN, corporate egress, or a changing network, pass
    `SSH_CIDR=x.x.x.x/32` in `deployment/.env.production`. Do not open SSH to
-   `0.0.0.0/0`; the Terraform variable explicitly rejects that value.
+   `0.0.0.0/0`. the Terraform variable explicitly rejects that value.
 
 #### Public IP, Elastic IP and ALB DNS are three different things
 
 | Address | Attached to | Purpose in this project | Should Route 53 point to it? |
 |---|---|---|---|
-| Auto-assigned public IPv4 | EC2 at launch | Temporary public address; AWS can change it after stop/start | No |
-| Elastic IP (EIP) | Production EC2 primary network interface | Stable SSH endpoint returned as `ec2_public_ip`; lets your SSH target remain stable | **No**, not for the app hostname |
-| ALB DNS name | Application Load Balancer | Public application entry point; DNS resolves to ALB nodes and AWS can update those IPs | **Yes**, use a Route 53 Alias A record |
+| Auto-assigned public IPv4 | EC2 at launch | Temporary public address. AWS can change it after stop/start | No |
+| Elastic IP (EIP) | Production EC2 primary network interface | Stable SSH endpoint returned as `ec2_public_ip`. lets your SSH target remain stable | **No**, not for the app hostname |
+| ALB DNS name | Application Load Balancer | Public application entry point. DNS resolves to ALB nodes and AWS can update those IPs | **Yes**, use a Route 53 Alias A record |
 
 The Terraform stack associates an EIP with the production EC2 instance. That EIP
 is mainly useful for SSH and operational access. The web server Security Group
 still accepts application traffic only from the ALB Security Group, so reaching
 the EIP directly on port 80 does not bypass the ALB. The application domain must
 point to the **ALB**, not the EC2 EIP. ALB node IPs are not a stable set of
-addresses; do not copy the output of `dig` into static A records. AWS documents
+addresses. do not copy the output of `dig` into static A records. AWS documents
 EIP as a static, allocatable IPv4 address and ALB as a DNS-based endpoint whose
 DNS can change as the service scales ([EIP guide](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html),
 [ALB DNS name](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html)).
@@ -365,10 +365,10 @@ DNS can change as the service scales ([EIP guide](https://docs.aws.amazon.com/AW
 | Security Group | Inbound | Why |
 |---|---|---|
 | ALB SG | TCP 80 and 443 from `0.0.0.0/0` | Public HTTP redirect and HTTPS listener |
-| EC2 web SG | TCP 80 from the ALB SG; TCP 22 from `ssh_cidr` | Only ALB reaches Nginx; only your current IP can SSH |
+| EC2 web SG | TCP 80 from the ALB SG. TCP 22 from `ssh_cidr` | Only ALB reaches Nginx. only your current IP can SSH |
 | RDS SG | TCP 5432 from the EC2 web SG | Only the application host reaches PostgreSQL |
 
-The RDS resource sets `publicly_accessible = false`; it is not intended to be
+The RDS resource sets `publicly_accessible = false`. it is not intended to be
 connected to from your laptop over the public Internet. Use an SSH tunnel,
 Session Manager, VPN or a temporary controlled bastion path for administration.
 The current Terraform does use the default VPC and a subnet group built from its
@@ -392,7 +392,7 @@ hosted zone**. Otherwise:
    (for example `example.com`) and choose **Public hosted zone**.
 2. Route 53 creates an NS record set. At the domain registrar, replace the
    domain's authoritative nameservers with the four Route 53 nameservers.
-   Creating a hosted zone alone does not move DNS hosting; the registrar's NS
+   Creating a hosted zone alone does not move DNS hosting. the registrar's NS
    delegation is what makes resolvers ask Route 53.
 3. Verify delegation after propagation:
 
@@ -402,7 +402,7 @@ hosted zone**. Otherwise:
 
    The result should match the NS values shown by the Route 53 hosted zone.
 
-If you keep DNS at another provider, you do not need to delegate to Route 53;
+If you keep DNS at another provider, you do not need to delegate to Route 53.
 add the ACM validation CNAME and later an application CNAME there instead. A
 CNAME is suitable for a subdomain such as `todo.example.com`, not the zone apex
 `example.com`.
@@ -431,7 +431,7 @@ aws acm describe-certificate --region ap-southeast-1 \
 - With Route 53 in the same account, open the certificate's domain validation
   details and choose **Create records in Route 53** when available.
 - With an external DNS provider, create the exact CNAME name/value ACM returns.
-  Do not append the domain twice; some DNS dashboards append the zone name
+  Do not append the domain twice. some DNS dashboards append the zone name
   automatically.
 - Keep the validation CNAME in DNS after issuance. ACM uses it for managed
   renewal.
@@ -455,7 +455,7 @@ Before running the script, prepare Docker Hub:
 1. Sign in to Docker Hub and verify the account email.
 2. Create two repositories under the account that will own the images:
    `compute-unit` and `redis-cache`. The script uses these exact repository
-   names; they are not configurable independently.
+   names. they are not configurable independently.
 3. Choose **Public** or **Private** visibility deliberately. Public images can be
    pulled without authentication, but anyone can inspect/pull the published
    binaries and embedded frontend. Private repositories require a read-capable
@@ -482,7 +482,7 @@ or a checked-in script.
 | Variable | Meaning |
 |---|---|
 | `DOCKERHUB_USER` (required) | 4–30 lowercase letters/digits |
-| `DOCKERHUB_TOKEN` | Required by the build script; prompted for if unset. Sent to the server over SSH stdin, then supplied to `docker login --password-stdin` |
+| `DOCKERHUB_TOKEN` | Required by the build script. prompted for if unset. Sent to the server over SSH stdin, then supplied to `docker login --password-stdin` |
 | `IMAGE_TAG` | Tag to push (default: git short SHA, `-dirty` if uncommitted, or a timestamp outside git). `latest` is pushed too |
 | `SSH_CIDR` | CIDR allowed to SSH to the build server (default: your public IPv4 `/32`) |
 | `SSH_KEY_PATH` | Private key (default `~/.ssh/keys/rwp_remotebuild.pem`) |
@@ -491,7 +491,7 @@ or a checked-in script.
 The script prints the image names and the tag at the end. It creates:
 
 - `<user>/compute-unit:<tag>`: ingress with the embedded frontend (plus the two
-  standalone servers);
+  standalone servers).
 - `<user>/redis-cache:<tag>`: Redis 7.4 with the session module.
 
 Things to know:
@@ -500,7 +500,7 @@ Things to know:
   keeps the Docker layer and Cargo caches warm for the next build. Destroy it
   with `./scripts/deployment_cleanup.sh --tofu` when you are done.
 - Secrets are not baked into images (`.dockerignore` excludes `.env*`, keys and
-  Terraform state); they are supplied at runtime. If your Docker Hub
+  Terraform state). they are supplied at runtime. If your Docker Hub
   repositories are public, the binaries and frontend bundle are public. If they
   are private, set `DOCKERHUB_TOKEN` in `deployment/.env.production` with at
   least pull/read permission so production EC2 can log in before pulling.
@@ -512,7 +512,7 @@ Things to know:
 - State lives in `builds/terraform.tfstate`. Keep it until you have destroyed the
   build server.
 - `builds/run_build.sh` is the older path that builds a binary instead of
-  images; production uses images.
+  images. production uses images.
 
 ### 4.5 Configure `deployment/.env.production`
 
@@ -521,18 +521,18 @@ cp deployment/.env.production.example deployment/.env.production
 ```
 
 The file is plain `KEY=value` lines (it is parsed, never `source`d, so it is not
-executed as shell; `$HOME` and a leading `~/` are expanded). It is git-ignored.
+executed as shell. `$HOME` and a leading `~/` are expanded). It is git-ignored.
 
 | Key | Required | Rules / how to generate |
 |---|---|---|
 | `DOCKERHUB_USER` | yes | 4–30 lowercase letters/digits |
-| `IMAGE_TAG` | no (`latest`) | The tag printed by `publish_images.sh`; prefer an explicit tag |
+| `IMAGE_TAG` | no (`latest`) | The tag printed by `publish_images.sh`. prefer an explicit tag |
 | `DOCKERHUB_TOKEN` | only for private repos | Used for `docker login` on the server |
-| `JWT_SECRET` | yes | ≥ 32 characters from `A-Za-z0-9+/=_.~-`; `openssl rand -hex 32` |
-| `REDIS_PASSWORD` | yes | ≥ 16 characters from `A-Za-z0-9_.~-`; `openssl rand -hex 24` |
-| `DB_USERNAME` | yes | RDS master user; starts with a letter, letters/digits/`_`, ≤ 30 |
-| `DB_PASSWORD` | yes | 12–128 characters from `A-Za-z0-9_.~-`; `openssl rand -hex 16` |
-| `APP_DB_PASSWORD` | yes | Same rules; password of the least-privilege `todo_app` role the application uses |
+| `JWT_SECRET` | yes | ≥ 32 characters from `A-Za-z0-9+/=_.~-`. `openssl rand -hex 32` |
+| `REDIS_PASSWORD` | yes | ≥ 16 characters from `A-Za-z0-9_.~-`. `openssl rand -hex 24` |
+| `DB_USERNAME` | yes | RDS master user. starts with a letter, letters/digits/`_`, ≤ 30 |
+| `DB_PASSWORD` | yes | 12–128 characters from `A-Za-z0-9_.~-`. `openssl rand -hex 16` |
+| `APP_DB_PASSWORD` | yes | Same rules. password of the least-privilege `todo_app` role the application uses |
 | `DOMAIN_NAME` | yes | Hostname that has an `ISSUED` ACM certificate |
 | `AWS_REGION`, `SSH_CIDR`, `SSH_KEY_PATH`, `TF_BIN` | no | Optional overrides |
 
@@ -541,7 +541,7 @@ by the deployment script to create the `auth` database and the `todo_app` role.
 The application connects as `todo_app`, which owns only the `to_do` and `auth`
 databases.
 
-### 4.6 State backend (local by default; S3 optional)
+### 4.6 State backend (local by default. S3 optional)
 
 `deployment/backend.tf` uses the local backend by default:
 
@@ -577,7 +577,7 @@ To move state to S3 instead:
 3. Run `cd deployment && tofu init -migrate-state` and confirm the state was
    copied before deleting or moving the local state file.
 4. Keep the state-cleanup behavior in `scripts/deployment_cleanup.sh` aligned
-   with the backend you selected; do not delete local state before migration
+   with the backend you selected. do not delete local state before migration
    has been verified.
 
 The current `deployment/main.tf` already requires OpenTofu/Terraform `>= 1.10.0`.
@@ -611,7 +611,7 @@ pulls images and recreates only the containers that changed. Steps:
    throwaway container: it creates the `auth` database and the `todo_app` role
    and grants the databases to that role. It retries while RDS becomes ready.
    The remote script removes `.env.bootstrap` after the bootstrap step (and
-   installs a cleanup trap); it is not used by the running application.
+   installs a cleanup trap). it is not used by the running application.
 8. **`docker compose pull && docker compose up -d`** using `compose.yaml`, then
    wait for the application to answer through the load balancer
    (`https://<alb-dns>/healthz`, certificate name checks skipped because you
@@ -654,7 +654,7 @@ underlying node IPs. See [Route 53 alias records](https://docs.aws.amazon.com/Ro
 
 For a subdomain, create a CNAME from `todo.example.com` to the ALB DNS name
 printed by `run_deployment.sh`. If you need the zone apex, use Route 53 Alias or
-your DNS provider's equivalent ALIAS/ANAME flattening feature; a normal CNAME at
+your DNS provider's equivalent ALIAS/ANAME flattening feature. a normal CNAME at
 the apex is not valid.
 
 **Do not point the application domain to the EC2 Elastic IP.** The EIP is the
@@ -753,9 +753,9 @@ Mixing the two up makes Nginx fail to start with
 ### 6.1 Production Nginx (`deployment/nginx.conf`)
 
 ```nginx
-set_real_ip_from  172.31.0.0/16;     # trust the ALB (the VPC range)
-real_ip_header    X-Forwarded-For;
-real_ip_recursive on;
+set_real_ip_from  172.31.0.0/16.     # trust the ALB (the VPC range)
+real_ip_header    X-Forwarded-For.
+real_ip_recursive on.
 ```
 
 The ALB sets `X-Forwarded-For` to *whatever the client sent* followed by the
@@ -765,9 +765,9 @@ the real client. Anything a client wrote on the left is ignored. After this,
 `$remote_addr` is the real client IP.
 
 ```nginx
-proxy_set_header X-Real-IP        $remote_addr;
-proxy_set_header X-Forwarded-For  $remote_addr;
-proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+proxy_set_header X-Real-IP        $remote_addr.
+proxy_set_header X-Forwarded-For  $remote_addr.
+proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto.
 ```
 
 Nginx **overwrites** `X-Real-IP` and `X-Forwarded-For` with the clean value, so a
@@ -776,9 +776,9 @@ and it is only safe because the instance's security group lets nothing but the A
 reach Nginx.
 
 ```nginx
-map $uri $auth_limit_key { default ""; ~^/api/v1/(auth|users)/ $binary_remote_addr; }
-limit_req_zone $auth_limit_key zone=auth:10m rate=30r/m;
-limit_req zone=auth burst=10 nodelay;
+map $uri $auth_limit_key { default "". ~^/api/v1/(auth|users)/ $binary_remote_addr. }
+limit_req_zone $auth_limit_key zone=auth:10m rate=30r/m.
+limit_req zone=auth burst=10 nodelay.
 ```
 
 A cheap first line of defence for login and registration: 30 requests per minute
@@ -786,9 +786,9 @@ per IP (burst 10). Requests to other paths get an empty key and are not limited.
 Ingress's own token buckets still apply on top.
 
 ```nginx
-resolver 127.0.0.11 valid=10s ipv6=off;
-set $upstream http://ingress:8001;
-proxy_pass $upstream;
+resolver 127.0.0.11 valid=10s ipv6=off.
+set $upstream http://ingress:8001.
+proxy_pass $upstream.
 ```
 
 Using a variable in `proxy_pass` makes Nginx resolve `ingress` at request time
@@ -840,7 +840,7 @@ enabling `rds.force_ssl` requires an app image built with SQLx TLS support).
 ### Roll back
 
 Set `IMAGE_TAG` back to the previous tag and run `run_deployment.sh` again.
-Database migrations are forward-only; a rollback across a migration needs care.
+Database migrations are forward-only. a rollback across a migration needs care.
 
 ### Look at the server
 
@@ -856,7 +856,7 @@ Container logs are rotated (10 MB × 3 files per container).
 
 ### Reach the database
 
-The database is private; connect from the server using the runtime URL (which
+The database is private. connect from the server using the runtime URL (which
 contains only the least-privilege `todo_app` credentials):
 
 ```sh
@@ -878,7 +878,7 @@ Terraform default is `db_protect = false`: deletion protection is off and a
 destroy skips the final snapshot. Before storing data you care about, run the
 deployment with `TF_VAR_db_protect=true` in the environment so the RDS instance
 gets 7-day backups, deletion protection and a final snapshot on destroy. This
-variable is not in `.env.production`; it must be exported in the shell that
+variable is not in `.env.production`. it must be exported in the shell that
 invokes `run_deployment.sh` (for example `TF_VAR_db_protect=true ./deployment/run_deployment.sh`).
 
 ### Rotate secrets
@@ -886,19 +886,19 @@ invokes `run_deployment.sh` (for example `TF_VAR_db_protect=true ./deployment/ru
 The persistent runtime `.env` on EC2 contains only credentials required by the
 application. Master DB credentials are kept in your local
 `deployment/.env.production` and passed through a temporary `.env.bootstrap`
-during deployment; the remote bootstrap file is removed after setup.
+during deployment. the remote bootstrap file is removed after setup.
 
 | Secret | How |
 |---|---|
 | `JWT_SECRET` | Change it and re-run `run_deployment.sh`. All issued tokens become invalid (everyone logs in again). |
-| `REDIS_PASSWORD` | Change it and re-run; the cache and ingress containers are recreated, which also clears all sessions. |
-| `APP_DB_PASSWORD` | Change it and re-run; the script updates the `todo_app` role and rewrites the runtime database URLs. |
-| `DB_PASSWORD` | Changing it modifies the RDS master password (OpenTofu apply). Re-run `run_deployment.sh`; the new value is used only during bootstrap, not stored in runtime `.env`. |
+| `REDIS_PASSWORD` | Change it and re-run. the cache and ingress containers are recreated, which also clears all sessions. |
+| `APP_DB_PASSWORD` | Change it and re-run. the script updates the `todo_app` role and rewrites the runtime database URLs. |
+| `DB_PASSWORD` | Changing it modifies the RDS master password (OpenTofu apply). Re-run `run_deployment.sh`. the new value is used only during bootstrap, not stored in runtime `.env`. |
 
 ### Restarting Redis logs everyone out
 
 Sessions live only in Redis memory. Any restart or recreation of the `cache`
-container invalidates all sessions; users simply sign in again.
+container invalidates all sessions. users simply sign in again.
 
 ### Scaling
 
@@ -959,28 +959,28 @@ databases remain when the `aws` CLI is available.
 | ALB target is `unhealthy` | Check `docker compose ps` on the server (cache must be healthy before ingress starts), `curl localhost/healthz` on the server, and that the web server security group allows port 80 from the ALB security group. |
 | `502`/`504` from the ALB | Nginx or ingress is down or restarting: `docker compose logs nginx ingress`. |
 | Everybody gets `429` on login | Client IP detection is broken: `TRUST_PROXY` is not `1` in the production Compose file, or `set_real_ip_from` does not match the VPC CIDR. |
-| Ingress cannot connect to PostgreSQL / `SSL` errors | The URL needs `?sslmode=require` and the app image must be built with `tls-rustls`; an old image combined with `rds.force_ssl=1` fails. Publish the new image first. |
+| Ingress cannot connect to PostgreSQL / `SSL` errors | The URL needs `?sslmode=require` and the app image must be built with `tls-rustls`. an old image combined with `rds.force_ssl=1` fails. Publish the new image first. |
 | `password authentication failed for user "todo_app"` | The role was not created or `APP_DB_PASSWORD` changed without re-running the script. Re-run `run_deployment.sh`. |
 | `SSH not reachable after N attempts` | Your public IP changed or a VPN is in use. Re-run with `SSH_CIDR=<ip>/32`. |
 | Nginx exits with `"events" directive is not allowed here` | A complete `nginx.conf` was mounted as a template (or vice versa) ([6](#6-nginx-configurations-explained)). |
 | Invalid URL / connection errors in local `.env` | Passwords were generated with base64 (`/`, `+`, `=`). Regenerate them with `openssl rand -hex 32`. |
 | `tofu destroy` fails on the database | Deletion protection is on ([8](#8-tear-down)). |
 | `docker build` fails on `RUN --mount` | Ensure BuildKit is enabled and the Dockerfile starts with the valid `# syntax=docker/dockerfile:1.7` directive. Use `DOCKER_BUILDKIT=1 docker build ...` if needed (the publish script already does). |
-| Changes to `server_build.sh` did nothing | User data changes do not replace the server; use `tofu apply -replace=aws_instance.production` if you really want a fresh server. |
+| Changes to `server_build.sh` did nothing | User data changes do not replace the server. use `tofu apply -replace=aws_instance.production` if you really want a fresh server. |
 
 ---
 
 ## 10. Pre-launch checklist
 
 - [ ] `deployment/.env.production` filled in with freshly generated hex secrets, and never committed.
-- [ ] ACM certificate `ISSUED` in the same region as the ALB; DNS points at the ALB.
-- [ ] `http://` redirects to `https://`; `https://<domain>/healthz` returns 200.
-- [ ] Web server security group: port 80 from the ALB only; SSH from your IP only.
-- [ ] `set_real_ip_from` matches the VPC CIDR; `TRUST_PROXY=1` only in the stack where ingress is reachable only through Nginx.
+- [ ] ACM certificate `ISSUED` in the same region as the ALB. DNS points at the ALB.
+- [ ] `http://` redirects to `https://`. `https://<domain>/healthz` returns 200.
+- [ ] Web server security group: port 80 from the ALB only. SSH from your IP only.
+- [ ] `set_real_ip_from` matches the VPC CIDR. `TRUST_PROXY=1` only in the stack where ingress is reachable only through Nginx.
 - [ ] A test login from two different networks does not share one rate-limit bucket.
 - [ ] `IMAGE_TAG` is an explicit tag, not `latest`.
 - [ ] Decide on `db_protect` (backups, deletion protection) before storing data you care about.
 - [ ] The build server is destroyed when you are not building (`--tofu`).
-- [ ] `deployment/backend.tf` matches the intended backend; local state is backed up or S3 state is versioned, and `.terraform.lock.hcl` files are committed.
-- [ ] Runtime `.env` on EC2 contains only application credentials; `.env.bootstrap` has been removed after database initialization.
+- [ ] `deployment/backend.tf` matches the intended backend. local state is backed up or S3 state is versioned, and `.terraform.lock.hcl` files are committed.
+- [ ] Runtime `.env` on EC2 contains only application credentials. `.env.bootstrap` has been removed after database initialization.
 - [ ] The deployment uploaded `compose.yaml` (not `docker-compose.yml`) and the current image tag.
