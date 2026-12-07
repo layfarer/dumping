@@ -45,13 +45,17 @@ impl EvaluationError {
 
 pub fn evaluate(expression: &Expression) -> EvaluationResult<Value> {
     match expression {
+        Expression::Binary {
+            left,
+            operator,
+            right,
+        } => evaluate_binary(operator, left, right),
         Expression::Group(g) => evaluate(g),
         Expression::Literal(Literal::Boolean(b)) => Ok(Value::Boolean(*b)),
         Expression::Literal(Literal::Nil) => Ok(Value::Nill),
         Expression::Literal(Literal::Number(n)) => Ok(Value::Number(*n)),
         Expression::Literal(Literal::String(s)) => Ok(Value::String(s.to_owned())),
         Expression::Unary { operator, right } => evaluate_unary(operator, right),
-        _ => Err(EvaluationError::new(1, expression.to_string())),
     }
 }
 
@@ -73,6 +77,20 @@ fn evaluate_unary(operator: &Token, right: &Expression) -> EvaluationResult<Valu
     }
 }
 
+fn evaluate_binary(
+    operator: &Token,
+    left: &Expression,
+    right: &Expression,
+) -> EvaluationResult<Value> {
+    let lvalue = evaluate(left)?;
+    let rvalue = evaluate(right)?;
+    match (&operator.ttype, lvalue, rvalue) {
+        (TokenType::Slash, Value::Number(a), Value::Number(b)) => Ok(Value::Number(a / b)),
+        (TokenType::Star, Value::Number(a), Value::Number(b)) => Ok(Value::Number(a * b)),
+        _ => Err(EvaluationError::new(1, "Operands must be numbers")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,6 +107,18 @@ mod tests {
 
     fn dummy_unary_expression(ttype: TokenType, right: Expression) -> Expression {
         Expression::Unary {
+            operator: dummy_token(ttype),
+            right: Box::new(right),
+        }
+    }
+
+    fn dummy_binary_expression(
+        left: Expression,
+        ttype: TokenType,
+        right: Expression,
+    ) -> Expression {
+        Expression::Binary {
+            left: Box::new(left),
             operator: dummy_token(ttype),
             right: Box::new(right),
         }
@@ -246,6 +276,164 @@ mod tests {
         let expression = dummy_unary_expression(
             TokenType::Bang,
             dummy_unary_expression(TokenType::Minus, Expression::Literal(Literal::Nil)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_binary_star_integer() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Number(6.0)),
+            TokenType::Star,
+            Expression::Literal(Literal::Number(7.0)),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(42.0)));
+    }
+
+    #[test]
+    fn test_evaluate_binary_star_float() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Number(2.5)),
+            TokenType::Star,
+            Expression::Literal(Literal::Number(4.0)),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(10.0)));
+    }
+
+    #[test]
+    fn test_evaluate_binary_slash() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Number(42.0)),
+            TokenType::Slash,
+            Expression::Literal(Literal::Number(6.0)),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(7.0)));
+    }
+
+    #[test]
+    fn test_evaluate_binary_slash_float_result() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Number(7.0)),
+            TokenType::Slash,
+            Expression::Literal(Literal::Number(2.0)),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(3.5)));
+    }
+
+    #[test]
+    fn test_evaluate_binary_chain() {
+        let expression = dummy_binary_expression(
+            dummy_binary_expression(
+                Expression::Literal(Literal::Number(42.0)),
+                TokenType::Slash,
+                Expression::Literal(Literal::Number(6.0)),
+            ),
+            TokenType::Star,
+            Expression::Literal(Literal::Number(2.0)),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(14.0)));
+    }
+
+    #[test]
+    fn test_evaluate_binary_group_operand() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Number(42.0)),
+            TokenType::Slash,
+            Expression::Group(Box::new(dummy_binary_expression(
+                Expression::Literal(Literal::Number(6.0)),
+                TokenType::Star,
+                Expression::Literal(Literal::Number(2.0)),
+            ))),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(3.5)));
+    }
+
+    #[test]
+    fn test_evaluate_binary_unary_operand() {
+        let expression = dummy_binary_expression(
+            dummy_unary_expression(TokenType::Minus, Expression::Literal(Literal::Number(6.0))),
+            TokenType::Star,
+            Expression::Literal(Literal::Number(7.0)),
+        );
+        assert_eq!(evaluate(&expression), Ok(Value::Number(-42.0)));
+    }
+
+    #[test]
+    fn test_evaluate_binary_propagates_error_left() {
+        let expression = dummy_binary_expression(
+            dummy_unary_expression(TokenType::Minus, Expression::Literal(Literal::Nil)),
+            TokenType::Star,
+            Expression::Literal(Literal::Number(42.0)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_binary_propagates_error_right() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Number(42.0)),
+            TokenType::Star,
+            dummy_unary_expression(TokenType::Minus, Expression::Literal(Literal::Nil)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_binary_star_boolean() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Number(42.0)),
+            TokenType::Star,
+            Expression::Literal(Literal::Boolean(true)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_binary_star_string() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::String(String::from("Some string"))),
+            TokenType::Star,
+            Expression::Literal(Literal::Number(42.0)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_binary_star_nil() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Nil),
+            TokenType::Star,
+            Expression::Literal(Literal::Number(42.0)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_binary_slash_boolean() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Number(42.0)),
+            TokenType::Slash,
+            Expression::Literal(Literal::Boolean(true)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_binary_slash_string() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::String(String::from("Some string"))),
+            TokenType::Slash,
+            Expression::Literal(Literal::Number(42.0)),
+        );
+        assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
+    }
+
+    #[test]
+    fn test_evaluate_binary_slash_nil() {
+        let expression = dummy_binary_expression(
+            Expression::Literal(Literal::Nil),
+            TokenType::Slash,
+            Expression::Literal(Literal::Number(42.0)),
         );
         assert!(matches!(evaluate(&expression), Err(EvaluationError { .. })));
     }
