@@ -96,19 +96,20 @@ fn main() {
         }
         Commands::Run { filename } => {
             let mut p = parse_source(&filename);
-            let statement = p.statement().unwrap_or_else(|e| {
+            let statements = p.parse().unwrap_or_else(|e| {
                 eprintln!("{e}");
                 process::exit(65)
             });
-            match statement {
-                Statement::Print(e) => {
-                    match evaluate(&e) {
+
+            for statement in statements {
+                match statement {
+                    Statement::Print(e) => match evaluate(&e) {
                         Ok(v) => println!("{v}"),
                         Err(e) => {
                             eprintln!("{e}");
                             process::exit(65);
                         }
-                    }
+                    },
                 }
             }
         }

@@ -18,6 +18,14 @@ impl Parser {
         Self { tokens, index: 0 }
     }
 
+    pub fn parse(&mut self) -> ParserResult<Vec<Statement>> {
+        let mut statements = Vec::new();
+        while !self.check_eof() {
+            statements.push(self.statement()?);
+        }
+        Ok(statements)
+    }
+
     // ===============================================================
     // Statement parsing
     // ===============================================================
@@ -173,6 +181,10 @@ impl Parser {
     fn check_current(&self, token_type: &TokenType) -> bool {
         let current_token = self.current_token();
         current_token.ttype != TokenType::Eof && current_token.ttype == *token_type
+    }
+
+    fn check_eof(&self) -> bool {
+        self.current_token().ttype == TokenType::Eof
     }
 }
 
@@ -1116,5 +1128,73 @@ mod tests {
             })
         );
         assert_eq!(parser.index, 2);
+    }
+
+    #[test]
+    fn test_check_eof_false() {
+        let tokens = vec![dummy_token(TokenType::Plus), Token::eof()];
+        let parser = Parser::new(tokens);
+        assert!(!parser.check_eof());
+        assert_eq!(parser.index, 0);
+    }
+
+    #[test]
+    fn test_check_eof_true() {
+        let tokens = vec![Token::eof()];
+        let parser = Parser::new(tokens);
+        assert!(parser.check_eof());
+        assert_eq!(parser.index, 0);
+    }
+
+    #[test]
+    fn test_check_eof_empty() {
+        let parser = Parser::new(Vec::new());
+        assert!(parser.check_eof());
+        assert_eq!(parser.index, 0);
+    }
+
+    #[test]
+    fn test_parse_valid_statements() {
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::Print)),
+            dummy_token(TokenType::Reserved(Keyword::True)),
+            dummy_token(TokenType::Semicolon),
+            dummy_token(TokenType::Reserved(Keyword::Print)),
+            dummy_token(TokenType::Reserved(Keyword::False)),
+            dummy_token(TokenType::Semicolon),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.parse();
+        assert_eq!(
+            result,
+            Ok(vec![
+                Statement::Print(Expression::Literal(Literal::Boolean(true))),
+                Statement::Print(Expression::Literal(Literal::Boolean(false))),
+            ])
+        );
+        assert_eq!(parser.index, 6);
+    }
+
+    #[test]
+    fn test_parse_invalid_statement() {
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::Print)),
+            dummy_token(TokenType::Reserved(Keyword::True)),
+            dummy_token(TokenType::Semicolon),
+            dummy_token(TokenType::Reserved(Keyword::Print)),
+            dummy_token(TokenType::Reserved(Keyword::False)),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.parse();
+        assert_eq!(
+            result,
+            Err(ParserError {
+                message: String::from("Invalid statement"),
+                token: dummy_token(TokenType::Eof)
+            })
+        );
+        assert_eq!(parser.index, 5);
     }
 }
