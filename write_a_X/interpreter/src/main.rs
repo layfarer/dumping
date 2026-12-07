@@ -2,9 +2,11 @@ use std::{fs, path::PathBuf, process};
 
 use clap::{Parser as ClapParser, Subcommand as ClapSubcommand};
 
-use interpreter::token::{Token, TokenError, TokenResult};
-use interpreter::tokenizer::tokenize;
-use interpreter::parser::Parser;
+use interpreter::{
+    parser::Parser,
+    token::{Token, TokenError, TokenResult},
+    tokenizer::tokenize,
+};
 
 #[derive(ClapSubcommand)]
 enum Commands {
