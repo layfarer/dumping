@@ -5,6 +5,7 @@ use clap::{Parser as ClapParser, Subcommand as ClapSubcommand};
 use interpreter::{
     evaluate::evaluate,
     parser::Parser,
+    statement::Statement,
     token::{Token, TokenError, TokenResult},
     tokenizer::tokenize,
 };
@@ -13,6 +14,7 @@ use interpreter::{
 enum Commands {
     Tokenize { filename: PathBuf },
     Parse { filename: PathBuf },
+    Run { filename: PathBuf },
     Evaluate { filename: PathBuf },
 }
 
@@ -89,6 +91,24 @@ fn main() {
                 Err(e) => {
                     eprintln!("{e}");
                     process::exit(65);
+                }
+            }
+        }
+        Commands::Run { filename } => {
+            let mut p = parse_source(&filename);
+            let statement = p.statement().unwrap_or_else(|e| {
+                eprintln!("{e}");
+                process::exit(65)
+            });
+            match statement {
+                Statement::Print(e) => {
+                    match evaluate(&e) {
+                        Ok(v) => println!("{v}"),
+                        Err(e) => {
+                            eprintln!("{e}");
+                            process::exit(65);
+                        }
+                    }
                 }
             }
         }
