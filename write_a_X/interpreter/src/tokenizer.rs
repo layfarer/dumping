@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::iter::Peekable;
 use std::str::Chars;
 
-use crate::lexer::token::{
+use crate::token::{
     Keyword, MULTI_CHARACTER_LEXEMES, SINGLE_CHARACTER_LEXEMES, Token, TokenError, TokenLiteral,
     TokenResult, TokenType, build_lexemes_map,
 };
@@ -208,7 +208,7 @@ pub fn tokenize(chars: Peekable<Chars>) -> Vec<TokenResult> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::token::build_lexemes_map;
+    use crate::token::build_lexemes_map;
 
     #[test]
     fn test_advance() {
@@ -655,7 +655,7 @@ mod tests {
 #[cfg(test)]
 mod iterator_tests {
     use super::*;
-    use crate::lexer::token::build_lexemes_map;
+    use crate::token::build_lexemes_map;
 
     #[test]
     fn test_valid_characters() {

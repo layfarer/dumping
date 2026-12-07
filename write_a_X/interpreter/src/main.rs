@@ -1,13 +1,10 @@
-mod lexer;
-mod parser;
-
-use std::{env, fs, path::PathBuf, process};
+use std::{fs, path::PathBuf, process};
 
 use clap::{Parser as ClapParser, Subcommand as ClapSubcommand};
 
-use crate::lexer::token::{Token, TokenError, TokenResult};
-use crate::lexer::tokenizer::tokenize;
-use crate::parser::Parser;
+use interpreter::token::{Token, TokenError, TokenResult};
+use interpreter::tokenizer::tokenize;
+use interpreter::parser::Parser;
 
 #[derive(ClapSubcommand)]
 enum Commands {
@@ -64,6 +61,15 @@ fn main() {
             let results = tokenize_source(&filename);
             let mut tokens: Vec<Token> = Vec::new();
             tokenize_process_results(results, |tok| tokens.push(tok), |err| eprintln!("{err}"));
+
+            let mut p = Parser::new(tokens);
+            match p.expression() {
+                Ok(v) => println!("{v}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    process::exit(65);
+                }
+            }
         }
     }
 }
