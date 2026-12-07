@@ -3,6 +3,7 @@ use std::{fs, path::PathBuf, process};
 use clap::{Parser as ClapParser, Subcommand as ClapSubcommand};
 
 use interpreter::{
+    evaluate::evaluate,
     parser::Parser,
     token::{Token, TokenError, TokenResult},
     tokenizer::tokenize,
@@ -10,8 +11,9 @@ use interpreter::{
 
 #[derive(ClapSubcommand)]
 enum Commands {
-    Parse { filename: PathBuf },
     Tokenize { filename: PathBuf },
+    Parse { filename: PathBuf },
+    Evaluate { filename: PathBuf },
 }
 
 #[derive(ClapParser)]
@@ -47,6 +49,13 @@ fn tokenize_source(filename: &PathBuf) -> Vec<TokenResult> {
     tokenize(file_content.chars().peekable())
 }
 
+fn parse_source(filename: &PathBuf) -> Parser {
+    let results = tokenize_source(filename);
+    let mut tokens: Vec<Token> = Vec::new();
+    tokenize_process_results(results, |tok| tokens.push(tok), |err| eprintln!("{err}"));
+    Parser::new(tokens)
+}
+
 fn main() {
     let args = Args::parse();
 
@@ -60,12 +69,22 @@ fn main() {
             );
         }
         Commands::Parse { filename } => {
-            let results = tokenize_source(&filename);
-            let mut tokens: Vec<Token> = Vec::new();
-            tokenize_process_results(results, |tok| tokens.push(tok), |err| eprintln!("{err}"));
-
-            let mut p = Parser::new(tokens);
+            let mut p = parse_source(&filename);
             match p.expression() {
+                Ok(v) => println!("{v}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    process::exit(65);
+                }
+            }
+        }
+        Commands::Evaluate { filename } => {
+            let mut p = parse_source(&filename);
+            let parsed = p.expression().unwrap_or_else(|e| {
+                eprintln!("{e}");
+                process::exit(65);
+            });
+            match evaluate(&parsed) {
                 Ok(v) => println!("{v}"),
                 Err(e) => {
                     eprintln!("{e}");

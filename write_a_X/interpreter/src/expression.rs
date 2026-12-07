@@ -1,26 +1,6 @@
 use crate::token::Token;
 
 #[derive(Debug, PartialEq)]
-pub enum Literal {
-    Boolean(bool),
-    Nil,
-    Number(f64),
-    String(String),
-}
-
-impl std::fmt::Display for Literal {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Boolean(b) => write!(f, "{b}"),
-            Self::Nil => f.write_str("nil"),
-            Self::Number(n) if n.fract() == 0.0 => write!(f, "{n:.1}"),
-            Self::Number(n) => write!(f, "{n}"),
-            Self::String(s) => f.write_str(s),
-        }
-    }
-}
-
-#[derive(Debug, PartialEq)]
 pub enum Expression {
     Literal(Literal),
     Group(Box<Self>),
@@ -29,8 +9,8 @@ pub enum Expression {
         right: Box<Self>,
     },
     Binary {
-        left: Box<Self>,
         operator: Token,
+        left: Box<Self>,
         right: Box<Self>,
     },
 }
@@ -48,6 +28,26 @@ impl std::fmt::Display for Expression {
             } => format!("({} {} {})", operator.lexeme, left, right),
         };
         write!(f, "{name}")
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Literal {
+    Boolean(bool),
+    Nil,
+    Number(f64),
+    String(String),
+}
+
+impl std::fmt::Display for Literal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Boolean(b) => write!(f, "{b}"),
+            Self::Nil => f.write_str("nil"),
+            Self::Number(n) if n.fract() == 0.0 => write!(f, "{n:.1}"),
+            Self::Number(n) => write!(f, "{n}"),
+            Self::String(s) => f.write_str(s),
+        }
     }
 }
 

@@ -54,10 +54,10 @@ pub const KEYWORDS: &[(&str, Keyword)] = &[
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Token {
-    pub ttype: TokenType,
-    pub lexeme: String,
     pub literal: TokenLiteral,
+    pub lexeme: String,
     pub line: u16,
+    pub ttype: TokenType,
 }
 
 impl Token {
