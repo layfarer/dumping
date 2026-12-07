@@ -201,13 +201,7 @@ pub fn tokenize(chars: Peekable<Chars>) -> Vec<TokenResult> {
         .filter(|item| !matches!(item, Ok(token) if token.ttype.is_trivia()))
         .collect();
 
-    results.push(Ok(Token {
-        ttype: TokenType::Eof,
-        lexeme: "".to_string(),
-        literal: TokenLiteral::Null,
-        line: 1,
-    }));
-
+    results.push(Ok(Token::eof()));
     results
 }
 
@@ -1016,12 +1010,7 @@ mod tokenize_tests {
                     literal: TokenLiteral::Null,
                     line: 1,
                 }),
-                Ok(Token {
-                    ttype: TokenType::Eof,
-                    lexeme: "".to_string(),
-                    literal: TokenLiteral::Null,
-                    line: 1,
-                }),
+                Ok(Token::eof()),
             ]
         );
     }

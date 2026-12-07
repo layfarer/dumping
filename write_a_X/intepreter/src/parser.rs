@@ -10,12 +10,7 @@ pub struct Parser {
 impl Parser {
     pub fn new(mut tokens: Vec<Token>) -> Self {
         if tokens.last().is_none_or(|t| t.ttype != TokenType::Eof) {
-            tokens.push(Token {
-                ttype: TokenType::Eof,
-                lexeme: "".to_string(),
-                literal: TokenLiteral::Null,
-                line: 1,
-            });
+            tokens.push(Token::eof());
         }
 
         Self { tokens, index: 0 }
@@ -220,7 +215,7 @@ mod tests {
     fn test_primary_true() {
         let tokens = vec![
             dummy_token(TokenType::Reserved(Keyword::True)),
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -232,7 +227,7 @@ mod tests {
     fn test_primary_false() {
         let tokens = vec![
             dummy_token(TokenType::Reserved(Keyword::False)),
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -244,7 +239,7 @@ mod tests {
     fn test_primary_nil() {
         let tokens = vec![
             dummy_token(TokenType::Reserved(Keyword::Nil)),
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -256,7 +251,7 @@ mod tests {
     fn test_primary_unknown_reserved() {
         let tokens = vec![
             dummy_token(TokenType::Reserved(Keyword::Class)),
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -273,7 +268,7 @@ mod tests {
                 literal: TokenLiteral::Number(123.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -290,7 +285,7 @@ mod tests {
                 literal: TokenLiteral::Number(123.45),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -317,7 +312,7 @@ mod tests {
                 literal: TokenLiteral::String("sample test".to_string()),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -335,7 +330,7 @@ mod tests {
         let tokens = vec![
             dummy_token(TokenType::Identifier),
             dummy_token(TokenType::Plus),
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let previous = parser.consume();
@@ -345,12 +340,12 @@ mod tests {
 
     #[test]
     fn test_consume_end() {
-        let tokens = vec![dummy_token(TokenType::Eof)];
+        let tokens = vec![Token::eof()];
         let mut parser = Parser::new(tokens);
         parser.consume();
         let previous = parser.consume();
-        assert_eq!(previous, Some(&dummy_token(TokenType::Eof)));
-        assert_eq!(parser.current_token(), Some(&dummy_token(TokenType::Eof)));
+        assert_eq!(previous, Some(&Token::eof()));
+        assert_eq!(parser.current_token(), Some(&Token::eof()));
     }
 
     #[test]
@@ -359,21 +354,11 @@ mod tests {
         let previous = parser.consume();
         assert_eq!(
             previous,
-            Some(&Token {
-                ttype: TokenType::Eof,
-                lexeme: "".to_string(),
-                literal: TokenLiteral::Null,
-                line: 1,
-            })
+            Some(&Token::eof())
         );
         assert_eq!(
             parser.current_token(),
-            Some(&Token {
-                ttype: TokenType::Eof,
-                lexeme: "".to_string(),
-                literal: TokenLiteral::Null,
-                line: 1,
-            })
+            Some(&Token::eof())
         )
     }
 
@@ -398,7 +383,7 @@ mod tests {
 
     #[test]
     fn test_check_current_end() {
-        let tokens = vec![dummy_token(TokenType::Eof)];
+        let tokens = vec![Token::eof()];
         let parser = Parser::new(tokens);
         assert!(parser.check_current(&TokenType::Eof).is_none());
         assert_eq!(parser.index, 0);
@@ -415,7 +400,7 @@ mod tests {
                 line: 1,
             },
             dummy_token(TokenType::RParen),
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -442,7 +427,7 @@ mod tests {
 
     #[test]
     fn test_match_current_false() {
-        let tokens = vec![dummy_token(TokenType::Number), dummy_token(TokenType::Eof)];
+        let tokens = vec![dummy_token(TokenType::Number), Token::eof()];
         let mut parser = Parser::new(tokens);
         let matches = parser.match_current(&[TokenType::Plus]);
         assert!(matches.is_none());
@@ -459,7 +444,7 @@ mod tests {
                 literal: TokenLiteral::Number(123.4),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.unary();
@@ -483,7 +468,7 @@ mod tests {
                 literal: TokenLiteral::Number(123.4),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.unary();
@@ -509,7 +494,7 @@ mod tests {
                 literal: TokenLiteral::Number(123.4),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.unary();
@@ -538,7 +523,7 @@ mod tests {
                 line: 1,
             },
             dummy_token(TokenType::RParen),
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
@@ -568,7 +553,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.factor();
@@ -599,7 +584,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.factor();
@@ -637,7 +622,7 @@ mod tests {
                 literal: TokenLiteral::Number(789.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.factor();
@@ -672,7 +657,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.term();
@@ -703,7 +688,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.term();
@@ -741,7 +726,7 @@ mod tests {
                 literal: TokenLiteral::Number(789.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.term();
@@ -776,7 +761,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.comparison();
@@ -807,7 +792,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.comparison();
@@ -838,7 +823,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.comparison();
@@ -869,7 +854,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.comparison();
@@ -907,7 +892,7 @@ mod tests {
                 literal: TokenLiteral::Number(789.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.comparison();
@@ -942,7 +927,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.equality();
@@ -973,7 +958,7 @@ mod tests {
                 literal: TokenLiteral::Number(456.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.equality();
@@ -1011,7 +996,7 @@ mod tests {
                 literal: TokenLiteral::Number(789.0),
                 line: 1,
             },
-            dummy_token(TokenType::Eof),
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.equality();
@@ -1039,23 +1024,13 @@ mod tests {
                 literal: TokenLiteral::Number(123.0),
                 line: 1,
             },
-            Token {
-                ttype: TokenType::Eof,
-                lexeme: "".to_string(),
-                literal: TokenLiteral::Null,
-                line: 1,
-            },
+            Token::eof(),
         ];
         let mut parser = Parser::new(tokens);
         parser.consume();
         assert_eq!(
             parser.current_token(),
-            Some(&Token {
-                ttype: TokenType::Eof,
-                lexeme: String::from(""),
-                literal: TokenLiteral::Null,
-                line: 1,
-            })
+            Some(&Token::eof())
         );
         assert_eq!(parser.index, 1);
     }
@@ -1072,12 +1047,7 @@ mod tests {
         parser.consume();
         assert_eq!(
             parser.current_token(),
-            Some(&Token {
-                ttype: TokenType::Eof,
-                lexeme: String::from(""),
-                literal: TokenLiteral::Null,
-                line: 1,
-            })
+            Some(&Token::eof())
         );
         assert_eq!(parser.index, 1);
     }
@@ -1089,14 +1059,8 @@ mod tests {
         parser.consume();
         assert_eq!(
             parser.current_token(),
-            Some(&Token {
-                ttype: TokenType::Eof,
-                lexeme: String::from(""),
-                literal: TokenLiteral::Null,
-                line: 1,
-            })
+            Some(&Token::eof())
         );
         assert_eq!(parser.index, 0);
     }
 }
-

@@ -60,6 +60,17 @@ pub struct Token {
     pub line: u16,
 }
 
+impl Token {
+    pub const fn eof() -> Self {
+        Self {
+            ttype: TokenType::Eof,
+            lexeme: String::new(),
+            literal: TokenLiteral::Null,
+            line: 1,
+        }
+    }
+}
+
 impl fmt::Display for Token {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} {} {}", self.ttype, self.lexeme, self.literal)
@@ -277,5 +288,18 @@ mod tests {
     #[test]
     fn test_keyword_as_str() {
         assert_eq!(Keyword::While.as_str(), "while");
+    }
+
+    #[test]
+    fn test_eof() {
+        assert_eq!(
+            Token::eof(),
+            Token {
+                ttype: TokenType::Eof,
+                lexeme: String::new(),
+                literal: TokenLiteral::Null,
+                line: 1
+            }
+        )
     }
 }
