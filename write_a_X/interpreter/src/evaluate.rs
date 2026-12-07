@@ -44,6 +44,7 @@ impl EvaluationError {
 
 pub fn evaluate(expression: &Expression) -> EvaluationResult<Value> {
     match expression {
+        Expression::Group(g) => evaluate(g),
         Expression::Literal(Literal::Boolean(b)) => Ok(Value::Boolean(*b)),
         Expression::Literal(Literal::Nil) => Ok(Value::Nill),
         Expression::Literal(Literal::Number(n)) => Ok(Value::Number(*n)),
@@ -92,5 +93,19 @@ mod tests {
             evaluate(&expression),
             Ok(Value::String("hello rust".to_string()))
         );
+    }
+
+    #[test]
+    fn test_evaluate_group() {
+        let expression = Expression::Group(Box::new(Expression::Literal(Literal::Number(42.5))));
+        assert_eq!(evaluate(&expression), Ok(Value::Number(42.5)));
+    }
+
+    #[test]
+    fn test_evaluate_group_nested() {
+        let expression = Expression::Group(Box::new(Expression::Group(Box::new(
+            Expression::Literal(Literal::Number(42.5)),
+        ))));
+        assert_eq!(evaluate(&expression), Ok(Value::Number(42.5)));
     }
 }
