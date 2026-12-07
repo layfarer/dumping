@@ -1,6 +1,6 @@
-use std::fmt;
-
 use crate::lexer::token::{Keyword, Token, TokenLiteral, TokenType};
+
+pub type ParserResult<T> = Result<T, ParseError>;
 
 pub struct Parser {
     tokens: Vec<Token>,
@@ -139,6 +139,22 @@ impl Parser {
 }
 
 #[derive(Debug, PartialEq)]
+pub struct ParseError {
+    pub message: String,
+    pub token: Token,
+}
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "[line {}] Error: {} - Token: {}",
+            self.token.line, self.message, self.token.lexeme
+        )
+    }
+}
+
+#[derive(Debug, PartialEq)]
 pub enum Literal {
     Boolean(bool),
     Nil,
@@ -146,8 +162,8 @@ pub enum Literal {
     String(String),
 }
 
-impl fmt::Display for Literal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl std::fmt::Display for Literal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Boolean(b) => write!(f, "{b}"),
             Self::Nil => f.write_str("nil"),
@@ -173,8 +189,8 @@ pub enum Expression {
     },
 }
 
-impl fmt::Display for Expression {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl std::fmt::Display for Expression {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let name = match self {
             Self::Group(g) => format!("(group {g})"),
             Self::Literal(s) => s.to_string(),
