@@ -1,7 +1,8 @@
-use crate::token::{Keyword, Token, TokenLiteral, TokenType};
 use crate::expression::{Expression, Literal};
+use crate::statement::Statement;
+use crate::token::{Keyword, Token, TokenLiteral, TokenType};
 
-pub type ParserResult<T> = Result<T, ParseError>;
+pub type ParserResult<T> = Result<T, ParserError>;
 
 pub struct Parser {
     tokens: Vec<Token>,
@@ -16,6 +17,22 @@ impl Parser {
 
         Self { tokens, index: 0 }
     }
+
+    // ===============================================================
+    // Statement parsing
+    // ===============================================================
+
+    pub fn statement(&mut self) -> ParserResult<Statement> {
+        self.expect(&TokenType::Reserved(Keyword::Print), "Invalid statement")?;
+        let expression = self.expression()?;
+        self.expect(&TokenType::Semicolon, "Invalid statement")?;
+
+        Ok(Statement::Print(expression))
+    }
+
+    // ===============================================================
+    // expression parsing
+    // ===============================================================
 
     pub fn expression(&mut self) -> ParserResult<Expression> {
         self.equality()
@@ -59,6 +76,11 @@ impl Parser {
     }
 
     fn primary(&mut self) -> ParserResult<Expression> {
+        if self.match_current(&[TokenType::LParen]).is_some() {
+            let group = self.expression()?;
+            self.expect(&TokenType::RParen, "Missing closing round bracker ')'")?;
+            return Ok(Expression::Group(Box::new(group)));
+        }
         let c = self.current_token();
 
         let result = match (&c.ttype, &c.literal) {
@@ -70,7 +92,7 @@ impl Parser {
                 Keyword::False => Expression::Literal(Literal::Boolean(false)),
                 Keyword::Nil => Expression::Literal(Literal::Nil),
                 _ => {
-                    return Err(ParseError {
+                    return Err(ParserError {
                         message: "Invalid primary token".to_string(),
                         token: c.clone(),
                     });
@@ -79,20 +101,9 @@ impl Parser {
             (TokenType::String, TokenLiteral::String(s)) => {
                 Expression::Literal(Literal::String(s.to_string()))
             }
-            (TokenType::LParen, _) => {
-                self.consume();
-                let group = self.expression()?;
-                if !self.check_current(&TokenType::RParen) {
-                    return Err(ParseError {
-                        message: "Missing closing round bracket".to_string(),
-                        token: self.current_token().clone(),
-                    });
-                }
-                Expression::Group(Box::new(group))
-            }
             _ => {
                 eprintln!("Invalid token {c}");
-                return Err(ParseError {
+                return Err(ParserError {
                     message: "Invalid primary token".to_string(),
                     token: c.clone(),
                 });
@@ -124,6 +135,21 @@ impl Parser {
         Ok(expression)
     }
 
+    // ===============================================================
+    // helpers
+    // ===============================================================
+
+    fn expect(&mut self, token_type: &TokenType, message: &str) -> ParserResult<&Token> {
+        if !self.check_current(token_type) {
+            return Err(ParserError {
+                message: message.to_string(),
+                token: self.current_token().clone(),
+            });
+        }
+
+        Ok(self.consume())
+    }
+
     fn current_token(&self) -> &Token {
         &self.tokens[self.index]
     }
@@ -151,12 +177,12 @@ impl Parser {
 }
 
 #[derive(Debug, PartialEq)]
-pub struct ParseError {
+pub struct ParserError {
     pub message: String,
     pub token: Token,
 }
 
-impl std::fmt::Display for ParseError {
+impl std::fmt::Display for ParserError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
@@ -169,6 +195,7 @@ impl std::fmt::Display for ParseError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::expression::{Expression, Literal};
     use crate::token::TokenLiteral;
 
     fn dummy_token(ttype: TokenType) -> Token {
@@ -230,7 +257,7 @@ mod tests {
         let result = parser.primary();
         assert_eq!(
             result,
-            Err(ParseError {
+            Err(ParserError {
                 message: "Invalid primary token".to_string(),
                 token: dummy_token(TokenType::Reserved(Keyword::Class))
             })
@@ -1013,5 +1040,81 @@ mod tests {
         parser.consume();
         assert_eq!(parser.current_token(), &Token::eof());
         assert_eq!(parser.index, 0);
+    }
+
+    #[test]
+    fn test_print_valid_statement() {
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::Print)),
+            dummy_token(TokenType::Reserved(Keyword::True)),
+            dummy_token(TokenType::Semicolon),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.statement();
+        assert_eq!(
+            result,
+            Ok(Statement::Print(Expression::Literal(Literal::Boolean(
+                true
+            ))))
+        );
+        assert_eq!(parser.index, 3);
+    }
+
+    #[test]
+    fn test_print_invalid_expression() {
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::Print)),
+            dummy_token(TokenType::Equal),
+            dummy_token(TokenType::Semicolon),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.statement();
+        assert_eq!(
+            result,
+            Err(ParserError {
+                message: String::from("Invalid primary token"),
+                token: dummy_token(TokenType::Equal)
+            })
+        );
+        assert_eq!(parser.index, 1);
+    }
+
+    #[test]
+    fn test_print_missing_keyword() {
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::True)),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.statement();
+        assert_eq!(
+            result,
+            Err(ParserError {
+                message: String::from("Invalid statement"),
+                token: dummy_token(TokenType::Reserved(Keyword::True)),
+            })
+        );
+        assert_eq!(parser.index, 0);
+    }
+
+    #[test]
+    fn test_print_missing_semicolon() {
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::Print)),
+            dummy_token(TokenType::Reserved(Keyword::True)),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.statement();
+        assert_eq!(
+            result,
+            Err(ParserError {
+                message: String::from("Invalid statement"),
+                token: dummy_token(TokenType::Eof)
+            })
+        );
+        assert_eq!(parser.index, 2);
     }
 }
