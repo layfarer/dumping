@@ -82,7 +82,7 @@ fn main() {
             let mut p = parse_source(&filename);
             let parsed = p.expression().unwrap_or_else(|e| {
                 eprintln!("{e}");
-                process::exit(65);
+                process::exit(70);
             });
             match evaluate(&parsed) {
                 Ok(v) => println!("{v}"),
