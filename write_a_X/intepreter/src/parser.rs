@@ -16,18 +16,18 @@ impl Parser {
         Self { tokens, index: 0 }
     }
 
-    pub fn expression(&mut self) -> Option<Expression> {
+    pub fn expression(&mut self) -> ParserResult<Expression> {
         self.equality()
     }
 
-    fn equality(&mut self) -> Option<Expression> {
+    fn equality(&mut self) -> ParserResult<Expression> {
         self.binary(
             &[TokenType::BangEqual, TokenType::EqualEqual],
             Self::comparison,
         )
     }
 
-    fn comparison(&mut self) -> Option<Expression> {
+    fn comparison(&mut self) -> ParserResult<Expression> {
         self.binary(
             &[
                 TokenType::Greater,
@@ -39,17 +39,17 @@ impl Parser {
         )
     }
 
-    fn term(&mut self) -> Option<Expression> {
+    fn term(&mut self) -> ParserResult<Expression> {
         self.binary(&[TokenType::Plus, TokenType::Minus], Self::factor)
     }
 
-    fn factor(&mut self) -> Option<Expression> {
+    fn factor(&mut self) -> ParserResult<Expression> {
         self.binary(&[TokenType::Slash, TokenType::Star], Self::unary)
     }
 
-    fn unary(&mut self) -> Option<Expression> {
+    fn unary(&mut self) -> ParserResult<Expression> {
         if let Some(tok) = self.match_current(&[TokenType::Bang, TokenType::Minus]) {
-            return Some(Expression::Unary {
+            return Ok(Expression::Unary {
                 operator: tok.clone(),
                 right: Box::new(self.unary()?),
             });
@@ -57,7 +57,7 @@ impl Parser {
         self.primary()
     }
 
-    fn primary(&mut self) -> Option<Expression> {
+    fn primary(&mut self) -> ParserResult<Expression> {
         let c = self.current_token();
 
         let result = match (&c.ttype, &c.literal) {
@@ -68,7 +68,12 @@ impl Parser {
                 Keyword::True => Expression::Literal(Literal::Boolean(true)),
                 Keyword::False => Expression::Literal(Literal::Boolean(false)),
                 Keyword::Nil => Expression::Literal(Literal::Nil),
-                _ => return None,
+                _ => {
+                    return Err(ParseError {
+                        message: "Invalid primary token".to_string(),
+                        token: c.clone(),
+                    });
+                }
             },
             (TokenType::String, TokenLiteral::String(s)) => {
                 Expression::Literal(Literal::String(s.to_string()))
@@ -77,25 +82,31 @@ impl Parser {
                 self.consume();
                 let group = self.expression()?;
                 if !self.check_current(&TokenType::RParen) {
-                    return None;
+                    return Err(ParseError {
+                        message: "Missing closing round bracket".to_string(),
+                        token: self.current_token().clone(),
+                    });
                 }
                 Expression::Group(Box::new(group))
             }
             _ => {
                 eprintln!("Invalid token {c}");
-                return None;
+                return Err(ParseError {
+                    message: "Invalid primary token".to_string(),
+                    token: c.clone(),
+                });
             }
         };
 
         self.consume();
-        Some(result)
+        Ok(result)
     }
 
     fn binary(
         &mut self,
         operators: &[TokenType],
-        next: fn(&mut Self) -> Option<Expression>,
-    ) -> Option<Expression> {
+        next: fn(&mut Self) -> ParserResult<Expression>,
+    ) -> ParserResult<Expression> {
         let mut expression = next(self)?;
 
         while let Some(t) = self.match_current(operators) {
@@ -109,7 +120,7 @@ impl Parser {
             };
         }
 
-        Some(expression)
+        Ok(expression)
     }
 
     fn current_token(&self) -> &Token {
@@ -234,7 +245,7 @@ mod tests {
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
-        assert_eq!(result, Some(Expression::Literal(Literal::Boolean(true))));
+        assert_eq!(result, Ok(Expression::Literal(Literal::Boolean(true))));
         assert_eq!(parser.index, 1);
     }
 
@@ -246,7 +257,7 @@ mod tests {
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
-        assert_eq!(result, Some(Expression::Literal(Literal::Boolean(false))));
+        assert_eq!(result, Ok(Expression::Literal(Literal::Boolean(false))));
         assert_eq!(parser.index, 1);
     }
 
@@ -255,7 +266,7 @@ mod tests {
         let tokens = vec![dummy_token(TokenType::Reserved(Keyword::Nil)), Token::eof()];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
-        assert_eq!(result, Some(Expression::Literal(Literal::Nil)));
+        assert_eq!(result, Ok(Expression::Literal(Literal::Nil)));
         assert_eq!(parser.index, 1);
     }
 
@@ -267,7 +278,13 @@ mod tests {
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
-        assert!(result.is_none());
+        assert_eq!(
+            result,
+            Err(ParseError {
+                message: "Invalid primary token".to_string(),
+                token: dummy_token(TokenType::Reserved(Keyword::Class))
+            })
+        );
         assert_eq!(parser.index, 0);
     }
 
@@ -284,7 +301,7 @@ mod tests {
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
-        assert_eq!(result, Some(Expression::Literal(Literal::Number(123.0))));
+        assert_eq!(result, Ok(Expression::Literal(Literal::Number(123.0))));
         assert_eq!(parser.index, 1);
     }
 
@@ -301,7 +318,7 @@ mod tests {
         ];
         let mut parser = Parser::new(tokens);
         let result = parser.primary();
-        assert_eq!(result, Some(Expression::Literal(Literal::Number(123.45))));
+        assert_eq!(result, Ok(Expression::Literal(Literal::Number(123.45))));
         assert_eq!(parser.index, 1);
     }
 
@@ -330,7 +347,7 @@ mod tests {
         let result = parser.primary();
         assert_eq!(
             result,
-            Some(Expression::Literal(Literal::String(
+            Ok(Expression::Literal(Literal::String(
                 "sample test".to_string()
             )))
         );
@@ -409,7 +426,7 @@ mod tests {
         let result = parser.primary();
         assert_eq!(
             result,
-            Some(Expression::Group(Box::new(Expression::Literal(
+            Ok(Expression::Group(Box::new(Expression::Literal(
                 Literal::Number(123.4)
             ))))
         );
@@ -453,7 +470,7 @@ mod tests {
         let result = parser.unary();
         assert_eq!(
             result,
-            Some(Expression::Unary {
+            Ok(Expression::Unary {
                 operator: dummy_token(TokenType::Minus),
                 right: Box::new(Expression::Literal(Literal::Number(123.4)))
             })
@@ -478,7 +495,7 @@ mod tests {
 
         assert_eq!(
             result,
-            Some(Expression::Unary {
+            Ok(Expression::Unary {
                 operator: dummy_token(TokenType::Bang),
                 right: Box::new(Expression::Literal(Literal::Number(123.4)))
             })
@@ -503,7 +520,7 @@ mod tests {
         let result = parser.unary();
         assert_eq!(
             result,
-            Some(Expression::Unary {
+            Ok(Expression::Unary {
                 operator: dummy_token(TokenType::Bang),
                 right: Box::new(Expression::Unary {
                     operator: dummy_token(TokenType::Bang),
@@ -532,7 +549,7 @@ mod tests {
         let result = parser.primary();
         assert_eq!(
             result,
-            Some(Expression::Group(Box::new(Expression::Unary {
+            Ok(Expression::Group(Box::new(Expression::Unary {
                 operator: dummy_token(TokenType::Bang),
                 right: Box::new(Expression::Literal(Literal::Number(123.4)))
             }))),
@@ -562,7 +579,7 @@ mod tests {
         let result = parser.factor();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::Slash),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -593,7 +610,7 @@ mod tests {
         let result = parser.factor();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::Star),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -631,7 +648,7 @@ mod tests {
         let result = parser.factor();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Binary {
                     left: Box::new(Expression::Literal(Literal::Number(123.0))),
                     operator: dummy_token(TokenType::Star),
@@ -666,7 +683,7 @@ mod tests {
         let result = parser.term();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::Plus),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -697,7 +714,7 @@ mod tests {
         let result = parser.term();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::Minus),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -735,7 +752,7 @@ mod tests {
         let result = parser.term();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Binary {
                     left: Box::new(Expression::Literal(Literal::Number(123.0))),
                     operator: dummy_token(TokenType::Minus),
@@ -770,7 +787,7 @@ mod tests {
         let result = parser.comparison();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::Less),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -801,7 +818,7 @@ mod tests {
         let result = parser.comparison();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::LessEqual),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -832,7 +849,7 @@ mod tests {
         let result = parser.comparison();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::Greater),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -863,7 +880,7 @@ mod tests {
         let result = parser.comparison();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::GreaterEqual),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -901,7 +918,7 @@ mod tests {
         let result = parser.comparison();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Binary {
                     left: Box::new(Expression::Literal(Literal::Number(123.0))),
                     operator: dummy_token(TokenType::Less),
@@ -936,7 +953,7 @@ mod tests {
         let result = parser.equality();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::BangEqual),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -967,7 +984,7 @@ mod tests {
         let result = parser.equality();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Literal(Literal::Number(123.0))),
                 operator: dummy_token(TokenType::EqualEqual),
                 right: Box::new(Expression::Literal(Literal::Number(456.0))),
@@ -1005,7 +1022,7 @@ mod tests {
         let result = parser.equality();
         assert_eq!(
             result,
-            Some(Expression::Binary {
+            Ok(Expression::Binary {
                 left: Box::new(Expression::Binary {
                     left: Box::new(Expression::Literal(Literal::Number(123.0))),
                     operator: dummy_token(TokenType::BangEqual),
