@@ -3,7 +3,7 @@ use crate::token::{Token, TokenType};
 
 pub type EvaluationResult<T> = Result<T, EvaluationError>;
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub enum Value {
     Boolean(bool),
     Nil,
