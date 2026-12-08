@@ -4,9 +4,9 @@ use clap::{Parser as ClapParser, Subcommand as ClapSubcommand};
 
 use interpreter::{
     environment::Environment,
-    evaluate::evaluate,
+    evaluate::{Value, evaluate},
     parser::Parser,
-    statement::Statement,
+    statement::execute,
     token::{Token, TokenError, TokenResult},
     tokenizer::tokenize,
 };
@@ -105,28 +105,11 @@ fn main() {
             });
             let mut env = Environment::new();
 
-            for statement in statements {
-                match statement {
-                    Statement::Expression(expression) => {
-                        if let Err(e) = evaluate(&expression, &mut env) {
-                            eprintln!("{e}");
-                            process::exit(70);
-                        }
-                    }
-                    Statement::Print(expression) => match evaluate(&expression, &mut env) {
-                        Ok(v) => println!("{v}"),
-                        Err(e) => {
-                            eprintln!("{e}");
-                            process::exit(70);
-                        }
-                    },
-                    Statement::Var(s, expression) => match evaluate(&expression, &mut env) {
-                        Ok(v) => env.define(s.clone(), v),
-                        Err(e) => {
-                            eprintln!("{e}");
-                            process::exit(70);
-                        }
-                    },
+            for statement in &statements {
+                let mut output = |v: Value| println!("{v}");
+                if let Err(err) = execute(statement, &mut env, &mut output) {
+                    eprintln!("{err}");
+                    process::exit(70);
                 }
             }
         }

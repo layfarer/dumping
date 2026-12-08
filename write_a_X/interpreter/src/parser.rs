@@ -37,6 +37,9 @@ impl Parser {
         if let Some(var) = self.statement_var()? {
             return Ok(var);
         }
+        if let Some(block) = self.statement_block()? {
+            return Ok(block);
+        }
         self.statement_expression()
     }
 
@@ -75,6 +78,18 @@ impl Parser {
         self.expect(&TokenType::Semicolon, "invalid statement")?;
 
         Ok(Some(Statement::Var(identifier.lexeme, expression)))
+    }
+
+    pub fn statement_block(&mut self) -> ParserResult<Option<Statement>> {
+        if self.match_current(&[TokenType::LBrace]).is_none() {
+            return Ok(None);
+        }
+        let mut statements = Vec::new();
+        while !self.check_current(&TokenType::RBrace) && !self.check_eof() {
+            statements.push(self.statement()?);
+        }
+        self.expect(&TokenType::RBrace, "Invalid statement")?;
+        Ok(Some(Statement::Block(statements)))
     }
 
     // ===============================================================
