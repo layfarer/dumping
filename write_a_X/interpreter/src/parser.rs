@@ -245,16 +245,8 @@ impl std::fmt::Display for ParserError {
 mod tests {
     use super::*;
     use crate::expression::{Expression, Literal};
+    use crate::test_utils::dummy_token;
     use crate::token::TokenLiteral;
-
-    fn dummy_token(ttype: TokenType) -> Token {
-        Token {
-            ttype,
-            lexeme: String::new(),
-            literal: TokenLiteral::Null,
-            line: 1,
-        }
-    }
 
     #[test]
     fn test_current_token() {
