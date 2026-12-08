@@ -27,21 +27,52 @@ impl Parser {
     }
 
     // ===============================================================
-    // Statement parsing
+    // statement parsing
     // ===============================================================
 
     pub fn statement(&mut self) -> ParserResult<Statement> {
-        let print = self
+        if let Some(print) = self.statement_print()? {
+            return Ok(print);
+        }
+        if let Some(var) = self.statement_var()? {
+            return Ok(var);
+        }
+        self.statement_expression()
+    }
+
+    pub fn statement_print(&mut self) -> ParserResult<Option<Statement>> {
+        if self
             .match_current(&[TokenType::Reserved(Keyword::Print)])
-            .is_some();
+            .is_none()
+        {
+            return Ok(None);
+        }
         let expression = self.expression()?;
         self.expect(&TokenType::Semicolon, "Invalid statement")?;
+        Ok(Some(Statement::Print(expression)))
+    }
 
-        if print {
-            return Ok(Statement::Print(expression));
+    pub fn statement_expression(&mut self) -> ParserResult<Statement> {
+        let expression = self.expression()?;
+        self.expect(&TokenType::Semicolon, "Invalid statement")?;
+        Ok(Statement::Expression(expression))
+    }
+
+    pub fn statement_var(&mut self) -> ParserResult<Option<Statement>> {
+        if self
+            .match_current(&[TokenType::Reserved(Keyword::Var)])
+            .is_none()
+        {
+            return Ok(None);
         }
+        let identifier = self
+            .expect(&TokenType::Identifier, "Invalid statement")?
+            .clone();
+        self.expect(&TokenType::Equal, "Invalid statement")?;
+        let expression = self.expression()?;
+        self.expect(&TokenType::Semicolon, "invalid statement")?;
 
-        Ok(Statement::Print(expression))
+        Ok(Some(Statement::Var(identifier.lexeme, expression)))
     }
 
     // ===============================================================
@@ -1220,5 +1251,80 @@ mod tests {
                 token: dummy_token(TokenType::Equal)
             })
         );
+    }
+
+    #[test]
+    fn test_var_valid_statement_with_expression() {
+        let varname = String::from("somevar");
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::Var)),
+            Token {
+                ttype: TokenType::Identifier,
+                lexeme: varname.clone(),
+                literal: TokenLiteral::Null,
+                line: 1,
+            },
+            dummy_token(TokenType::Equal),
+            dummy_token(TokenType::Reserved(Keyword::True)),
+            dummy_token(TokenType::Semicolon),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.statement();
+        assert_eq!(
+            result,
+            Ok(Statement::Var(
+                varname,
+                Expression::Literal(Literal::Boolean(true))
+            ))
+        );
+        assert_eq!(parser.index, 5);
+    }
+
+    #[test]
+    fn test_var_missing_identifier() {
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::Var)),
+            dummy_token(TokenType::Equal),
+            dummy_token(TokenType::Reserved(Keyword::True)),
+            dummy_token(TokenType::Semicolon),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.statement();
+        assert_eq!(
+            result,
+            Err(ParserError {
+                message: String::from("Invalid statement"),
+                token: dummy_token(TokenType::Equal)
+            })
+        );
+        assert_eq!(parser.index, 1);
+    }
+
+    #[test]
+    fn test_var_invalid_expression() {
+        let tokens = vec![
+            dummy_token(TokenType::Reserved(Keyword::Var)),
+            Token {
+                ttype: TokenType::Identifier,
+                lexeme: String::from("varname"),
+                literal: TokenLiteral::Null,
+                line: 1,
+            },
+            dummy_token(TokenType::Equal),
+            dummy_token(TokenType::Semicolon),
+            Token::eof(),
+        ];
+        let mut parser = Parser::new(tokens);
+        let result = parser.statement();
+        assert_eq!(
+            result,
+            Err(ParserError {
+                message: String::from("Invalid primary token"),
+                token: dummy_token(TokenType::Semicolon)
+            })
+        );
+        assert_eq!(parser.index, 3);
     }
 }

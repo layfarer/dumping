@@ -116,6 +116,9 @@ fn main() {
                             process::exit(70);
                         }
                     },
+                    Statement::Var(_s, expression) => {
+                        let _value = evaluate(&expression);
+                    }
                 }
             }
         }

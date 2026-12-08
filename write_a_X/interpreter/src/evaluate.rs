@@ -6,7 +6,7 @@ pub type EvaluationResult<T> = Result<T, EvaluationError>;
 #[derive(Debug, PartialEq)]
 pub enum Value {
     Boolean(bool),
-    Nill,
+    Nil,
     Number(f64),
     String(String),
 }
@@ -15,7 +15,7 @@ impl std::fmt::Display for Value {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Boolean(b) => write!(f, "{b}"),
-            Self::Nill => f.write_str("nil"),
+            Self::Nil => f.write_str("nil"),
             Self::Number(n) => write!(f, "{n}"),
             Self::String(s) => f.write_str(s),
         }
@@ -52,7 +52,7 @@ pub fn evaluate(expression: &Expression) -> EvaluationResult<Value> {
         } => evaluate_binary(operator, left, right),
         Expression::Group(g) => evaluate(g),
         Expression::Literal(Literal::Boolean(b)) => Ok(Value::Boolean(*b)),
-        Expression::Literal(Literal::Nil) => Ok(Value::Nill),
+        Expression::Literal(Literal::Nil) => Ok(Value::Nil),
         Expression::Literal(Literal::Number(n)) => Ok(Value::Number(*n)),
         Expression::Literal(Literal::String(s)) => Ok(Value::String(s.to_owned())),
         Expression::Unary { operator, right } => evaluate_unary(operator, right),
@@ -66,7 +66,7 @@ fn evaluate_unary(operator: &Token, right: &Expression) -> EvaluationResult<Valu
         TokenType::Bang => match value {
             Value::Boolean(b) => Ok(Value::Boolean(!b)),
             Value::Number(_) => Ok(Value::Boolean(false)),
-            Value::Nill => Ok(Value::Boolean(true)),
+            Value::Nil => Ok(Value::Boolean(true)),
             Value::String(_) => Ok(Value::Boolean(false)),
         },
         TokenType::Minus => match value {
@@ -166,7 +166,7 @@ mod tests {
     #[test]
     fn test_evaluate_literal_nil() {
         let expression = Expression::Literal(Literal::Nil);
-        assert_eq!(evaluate(&expression), Ok(Value::Nill));
+        assert_eq!(evaluate(&expression), Ok(Value::Nil));
     }
 
     #[test]
