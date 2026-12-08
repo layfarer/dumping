@@ -1,3 +1,4 @@
+mod assignment;
 mod binary;
 mod navigation;
 mod primary;

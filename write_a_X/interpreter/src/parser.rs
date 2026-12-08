@@ -68,8 +68,10 @@ impl Parser {
         let identifier = self
             .expect(&TokenType::Identifier, "Invalid statement")?
             .clone();
-        self.expect(&TokenType::Equal, "Invalid statement")?;
-        let expression = self.expression()?;
+        let expression = match self.match_current(&[TokenType::Equal]) {
+            Some(_) => self.expression()?,
+            None => Expression::Literal(Literal::Nil),
+        };
         self.expect(&TokenType::Semicolon, "invalid statement")?;
 
         Ok(Some(Statement::Var(identifier.lexeme, expression)))
@@ -80,7 +82,26 @@ impl Parser {
     // ===============================================================
 
     pub fn expression(&mut self) -> ParserResult<Expression> {
-        self.equality()
+        self.assignment()
+    }
+
+    fn assignment(&mut self) -> ParserResult<Expression> {
+        let left = self.equality()?;
+        let Some(token) = self.match_current(&[TokenType::Equal]) else {
+            return Ok(left);
+        };
+        let token = token.clone();
+        let right = self.assignment()?;
+        match left {
+            Expression::Variable(identifier) => Ok(Expression::Assignment {
+                identifier,
+                expression: Box::new(right),
+            }),
+            _ => Err(ParserError {
+                message: "Invalid assignment target".to_string(),
+                token,
+            }),
+        }
     }
 
     fn equality(&mut self) -> ParserResult<Expression> {

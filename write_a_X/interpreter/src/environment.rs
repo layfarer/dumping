@@ -26,6 +26,14 @@ impl Environment {
     pub fn define(&mut self, name: String, value: Value) {
         self.values.insert(name, value);
     }
+
+    pub fn assign(&mut self, name: &str, value: Value) -> EnvironmentResult<()> {
+        let current = self.values.get_mut(name).ok_or_else(|| EnvironmentError {
+            message: format!("Undefined variable: {name}"),
+        })?;
+        *current = value;
+        Ok(())
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

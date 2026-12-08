@@ -2,6 +2,10 @@ use crate::token::Token;
 
 #[derive(Debug, PartialEq)]
 pub enum Expression {
+    Assignment {
+        identifier: Token,
+        expression: Box<Self>,
+    },
     Literal(Literal),
     Group(Box<Self>),
     Unary {
@@ -19,6 +23,10 @@ pub enum Expression {
 impl std::fmt::Display for Expression {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let name = match self {
+            Self::Assignment {
+                identifier,
+                expression,
+            } => format!("({} = {})", identifier.lexeme, expression),
             Self::Group(g) => format!("(group {g})"),
             Self::Literal(s) => s.to_string(),
             Self::Unary { operator, right } => format!("({} {})", operator.lexeme, right),
