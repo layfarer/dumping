@@ -1,3 +1,4 @@
+use crate::environment::Environment;
 use crate::expression::{Expression, Literal};
 use crate::token::{Token, TokenType};
 
@@ -43,25 +44,31 @@ impl EvaluationError {
     }
 }
 
-pub fn evaluate(expression: &Expression) -> EvaluationResult<Value> {
+pub fn evaluate(expression: &Expression, env: &mut Environment) -> EvaluationResult<Value> {
     match expression {
         Expression::Binary {
             left,
             operator,
             right,
-        } => evaluate_binary(operator, left, right),
-        Expression::Group(g) => evaluate(g),
+        } => evaluate_binary(operator, left, right, env),
+        Expression::Group(g) => evaluate(g, env),
         Expression::Literal(Literal::Boolean(b)) => Ok(Value::Boolean(*b)),
         Expression::Literal(Literal::Nil) => Ok(Value::Nil),
         Expression::Literal(Literal::Number(n)) => Ok(Value::Number(*n)),
         Expression::Literal(Literal::String(s)) => Ok(Value::String(s.to_owned())),
-        Expression::Unary { operator, right } => evaluate_unary(operator, right),
-        Expression::Variable(_var) => todo!()
+        Expression::Unary { operator, right } => evaluate_unary(operator, right, env),
+        Expression::Variable(var) => env
+            .get(&var.lexeme)
+            .map_err(|e| EvaluationError::new(var.line, e.message)),
     }
 }
 
-fn evaluate_unary(operator: &Token, right: &Expression) -> EvaluationResult<Value> {
-    let value = evaluate(right)?;
+fn evaluate_unary(
+    operator: &Token,
+    right: &Expression,
+    env: &mut Environment,
+) -> EvaluationResult<Value> {
+    let value = evaluate(right, env)?;
 
     match operator.ttype {
         TokenType::Bang => match value {
@@ -85,9 +92,10 @@ fn evaluate_binary(
     operator: &Token,
     left: &Expression,
     right: &Expression,
+    env: &mut Environment,
 ) -> EvaluationResult<Value> {
-    let lvalue = evaluate(left)?;
-    let rvalue = evaluate(right)?;
+    let lvalue = evaluate(left, env)?;
+    let rvalue = evaluate(right, env)?;
     match (&operator.ttype, lvalue, rvalue) {
         // arithmetic
         (TokenType::Minus, Value::Number(a), Value::Number(b)) => Ok(Value::Number(a - b)),

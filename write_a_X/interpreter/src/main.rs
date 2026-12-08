@@ -3,6 +3,7 @@ use std::{fs, path::PathBuf, process};
 use clap::{Parser as ClapParser, Subcommand as ClapSubcommand};
 
 use interpreter::{
+    environment::Environment,
     evaluate::evaluate,
     parser::Parser,
     statement::Statement,
@@ -86,7 +87,9 @@ fn main() {
                 eprintln!("{e}");
                 process::exit(70);
             });
-            match evaluate(&parsed) {
+            let mut env = Environment::new();
+
+            match evaluate(&parsed, &mut env) {
                 Ok(v) => println!("{v}"),
                 Err(e) => {
                     eprintln!("{e}");
@@ -100,25 +103,30 @@ fn main() {
                 eprintln!("{e}");
                 process::exit(65)
             });
+            let mut env = Environment::new();
 
             for statement in statements {
                 match statement {
                     Statement::Expression(expression) => {
-                        if let Err(e) = evaluate(&expression) {
+                        if let Err(e) = evaluate(&expression, &mut env) {
                             eprintln!("{e}");
                             process::exit(70);
                         }
                     }
-                    Statement::Print(expression) => match evaluate(&expression) {
+                    Statement::Print(expression) => match evaluate(&expression, &mut env) {
                         Ok(v) => println!("{v}"),
                         Err(e) => {
                             eprintln!("{e}");
                             process::exit(70);
                         }
                     },
-                    Statement::Var(_s, expression) => {
-                        let _value = evaluate(&expression);
-                    }
+                    Statement::Var(s, expression) => match evaluate(&expression, &mut env) {
+                        Ok(v) => env.define(s.clone(), v),
+                        Err(e) => {
+                            eprintln!("{e}");
+                            process::exit(70);
+                        }
+                    },
                 }
             }
         }

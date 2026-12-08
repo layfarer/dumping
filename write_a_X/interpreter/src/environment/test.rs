@@ -12,7 +12,7 @@ fn test_get_error() {
     assert_eq!(
         environment.get("somevar"),
         Err(EnvironmentError {
-            message: String::from("Undefined variable somevar."),
+            message: String::from("Undefined variable: somevar"),
         })
     );
 }

@@ -7,6 +7,7 @@ mod binary_equality;
 mod binary_strings;
 mod literal_group;
 mod unary;
+mod variable;
 
 pub(super) fn dummy_unary_expression(ttype: TokenType, right: Expression) -> Expression {
     Expression::Unary {
@@ -25,4 +26,12 @@ pub(super) fn dummy_binary_expression(
         operator: dummy_token(ttype),
         right: Box::new(right),
     }
+}
+
+pub(super) fn dummy_variable_expression(name: &str, line: u16) -> Expression {
+    Expression::Variable(Token {
+        lexeme: name.to_owned(),
+        line,
+        ..dummy_token(TokenType::Identifier)
+    })
 }
