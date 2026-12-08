@@ -103,11 +103,17 @@ fn main() {
 
             for statement in statements {
                 match statement {
-                    Statement::Print(e) => match evaluate(&e) {
+                    Statement::Expression(expression) => {
+                        if let Err(e) = evaluate(&expression) {
+                            eprintln!("{e}");
+                            process::exit(70);
+                        }
+                    }
+                    Statement::Print(expression) => match evaluate(&expression) {
                         Ok(v) => println!("{v}"),
                         Err(e) => {
                             eprintln!("{e}");
-                            process::exit(65);
+                            process::exit(70);
                         }
                     },
                 }
