@@ -124,3 +124,68 @@ fn test_define_variable_is_local() {
     assert!(output.is_empty());
     assert!(matches!(env.get(&var_name), Err(EnvironmentError { .. })));
 }
+
+#[test]
+fn test_define_variable_shadows_parent() {
+    let mut env = Environment::new();
+    let var_name = String::from("somevar");
+    env.define(var_name.clone(), Value::Boolean(true));
+    let var_value = 42.0;
+    let identifier_token = Token {
+        ttype: TokenType::Identifier,
+        lexeme: var_name.clone(),
+        literal: TokenLiteral::Null,
+        line: 1,
+    };
+    let statement = Statement::Block(vec![
+        Statement::Var(
+            var_name.clone(),
+            Expression::Literal(Literal::Number(var_value)),
+        ),
+        Statement::Print(Expression::Variable(identifier_token)),
+    ]);
+    let (result, output) = run_execute(&statement, &mut env);
+    assert_eq!(result, Ok(()));
+    assert_eq!(output, vec![Value::Number(var_value)]);
+    assert_eq!(env.get(&var_name).unwrap(), Value::Boolean(true));
+}
+
+#[test]
+fn test_read_variable_from_parent() {
+    let mut env = Environment::new();
+    let var_name = String::from("somevar");
+    env.define(var_name.clone(), Value::Boolean(true));
+    let identifier_token = Token {
+        ttype: TokenType::Identifier,
+        lexeme: var_name,
+        literal: TokenLiteral::Null,
+        line: 1,
+    };
+    let statement = Statement::Block(vec![Statement::Print(Expression::Variable(
+        identifier_token,
+    ))]);
+    let (result, output) = run_execute(&statement, &mut env);
+    assert_eq!(result, Ok(()));
+    assert_eq!(output, vec![Value::Boolean(true)]);
+}
+
+#[test]
+fn test_assign_variable_affects_parent() {
+    let mut env = Environment::new();
+    let var_name = String::from("somevar");
+    env.define(var_name.clone(), Value::Boolean(true));
+    let identifier_token = Token {
+        ttype: TokenType::Identifier,
+        lexeme: var_name.clone(),
+        literal: TokenLiteral::Null,
+        line: 1,
+    };
+    let statement = Statement::Block(vec![Statement::Expression(Expression::Assignment {
+        identifier: identifier_token,
+        expression: Box::new(Expression::Literal(Literal::Boolean(false))),
+    })]);
+    let (result, output) = run_execute(&statement, &mut env);
+    assert_eq!(result, Ok(()));
+    assert!(output.is_empty());
+    assert_eq!(env.get(&var_name).unwrap(), Value::Boolean(false));
+}

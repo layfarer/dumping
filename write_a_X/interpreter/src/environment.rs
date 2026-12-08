@@ -6,6 +6,7 @@ pub type EnvironmentResult<T> = Result<T, EnvironmentError>;
 
 #[derive(Debug, Default)]
 pub struct Environment {
+    parent: Option<Box<Self>>,
     values: HashMap<String, Value>,
 }
 
@@ -14,13 +15,23 @@ impl Environment {
         Self::default()
     }
 
+    pub fn new_with_parent(parent: Self) -> Self {
+        Self {
+            parent: Some(Box::new(parent)),
+            values: HashMap::new(),
+        }
+    }
+
+    pub fn restore_parent(self) -> Option<Self> {
+        self.parent.map(|p| *p)
+    }
+
     pub fn get(&self, name: &str) -> EnvironmentResult<Value> {
-        self.values
-            .get(name)
-            .cloned()
-            .ok_or_else(|| EnvironmentError {
-                message: format!("Undefined variable: {name}"),
-            })
+        match (self.values.get(name), &self.parent) {
+            (Some(value), _) => Ok(value.clone()),
+            (None, Some(parent)) => parent.get(name),
+            (None, None) => Err(undefined(name)),
+        }
     }
 
     pub fn define(&mut self, name: String, value: Value) {
@@ -28,11 +39,14 @@ impl Environment {
     }
 
     pub fn assign(&mut self, name: &str, value: Value) -> EnvironmentResult<()> {
-        let current = self.values.get_mut(name).ok_or_else(|| EnvironmentError {
-            message: format!("Undefined variable: {name}"),
-        })?;
-        *current = value;
-        Ok(())
+        match (self.values.get_mut(name), &mut self.parent) {
+            (Some(current), _) => {
+                *current = value;
+                Ok(())
+            }
+            (None, Some(parent)) => parent.assign(name, value),
+            (None, None) => Err(undefined(name)),
+        }
     }
 }
 
@@ -44,6 +58,12 @@ pub struct EnvironmentError {
 impl std::fmt::Display for EnvironmentError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.message)
+    }
+}
+
+fn undefined(name: &str) -> EnvironmentError {
+    EnvironmentError {
+        message: format!("Undefined variable: {name}"),
     }
 }
 
