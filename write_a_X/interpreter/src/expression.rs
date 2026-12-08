@@ -13,6 +13,7 @@ pub enum Expression {
         operator: Token,
         right: Box<Self>,
     },
+    Variable(Token),
 }
 
 impl std::fmt::Display for Expression {
@@ -26,6 +27,7 @@ impl std::fmt::Display for Expression {
                 operator,
                 right,
             } => format!("({} {} {})", operator.lexeme, left, right),
+            Self::Variable(var) => var.lexeme.clone(),
         };
         write!(f, "{name}")
     }
@@ -52,16 +54,4 @@ impl std::fmt::Display for Literal {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_literal_display_integer_number() {
-        assert_eq!(Literal::Number(42.0).to_string(), "42.0");
-    }
-
-    #[test]
-    fn test_literal_display_decimal_number() {
-        assert_eq!(Literal::Number(42.5).to_string(), "42.5");
-    }
-}
+mod tests;
