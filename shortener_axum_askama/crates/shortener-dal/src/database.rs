@@ -11,3 +11,8 @@ use crate::{
     DalError, SeaClickRepository, SeaLinkRepository, SeaSessionRepository, SeaUserRepository,
     error::map_db_err,
 };
+
+#[derive(Debug, Clone)]
+pub struct DatabaseConfig {
+    pub url: String
+}
