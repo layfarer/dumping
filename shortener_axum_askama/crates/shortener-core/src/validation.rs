@@ -26,7 +26,7 @@ pub const RESERVED_CODES: &[&str] = &[
 
 /// Characters allowed in the local part (RFC 5322 "atext" plus the dot).
 fn is_local_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || "!#$%&'*+/=?^_`{|}~.-".contains(c)
+    c.is_ascii_alphanumeric() || "!#$%&'*+-/=?^_`{|}~.".contains(c)
 }
 
 fn is_valid_domain(domain: &str) -> bool {
@@ -148,7 +148,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn email_is_normalised() {
+    fn email_is_normalized() {
         assert_eq!(
             normalize_email("  Foo@Example.COM ").unwrap(),
             "foo@example.com"

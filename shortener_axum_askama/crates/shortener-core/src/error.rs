@@ -3,7 +3,7 @@ use crate::repository::RepoError;
 pub type CoreResult<T> = Result<T, CoreError>;
 
 /// Errors a use-case can return. The web layer maps each variant to an HTTP
-/// status code. Nothjing here knows about HTTP.
+/// status code. Nothing here knows about HTTP.
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
     /// The caller sent something invalid (message is safe to show to users).
