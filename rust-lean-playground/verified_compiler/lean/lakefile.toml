@@ -1,0 +1,5 @@
+name = "Compiler"
+defaultTargets = ["Compiler"]
+
+[[lean_lib]]
+name = "Compiler"
