@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "system_design_concepts"
+name = "sysdesign"
 version = "0.1.0"
