@@ -2,7 +2,7 @@
 
 pub mod prelude;
 
-pub mod link_clicks;
+pub mod clicks;
 pub mod links;
 pub mod sessions;
 pub mod users;
