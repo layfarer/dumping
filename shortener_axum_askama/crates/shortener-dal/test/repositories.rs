@@ -45,7 +45,7 @@ fn new_link(user_id: i64, code: &str, url: &str) -> NewLink {
 #[tokio::test]
 async fn migrations_are_idempotent_and_health_check_works() {
     let (_dir, db, repos) = setup().await;
-    db.migrate().await.unwrap(); // second run is a no-op
+    db.migrate().await.unwrap();
     repos.health.ping().await.unwrap();
 }
 
