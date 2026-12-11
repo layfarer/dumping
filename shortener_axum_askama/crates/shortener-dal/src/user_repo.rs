@@ -45,4 +45,9 @@ impl UserRepository for SeaUserRepository {
             .map_err(map_db_err)?;
         Ok(row.map(to_credentials))
     }
+
+    async fn find_by_id(&self, id: i64) -> RepoResult<Option<User>> {
+        let row = users::Entity::find_by_id(id).one(&self.conn).await.map_err(map_db_err)?;
+        Ok(row.map(to_user))
+    }
 }
