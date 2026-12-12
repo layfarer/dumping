@@ -1,0 +1,27 @@
+<tr id="link-{{ id }}" {% if expired %} class="expired" {% endif %}>
+  <td class="nowrap">
+    <a href="{{ short_url }}" target="_blank" rel="noopener">{{ short_url }}</a>
+    <button type="button" class="small secondary" data-copy="{{ short_url }}">
+      Copy
+    </button>
+  </td>
+  <td class="target" title="{{ target_url }}">{{ target_url }}</td>
+  <td class="num">{{ clicks }}</td>
+  <td class="nowrap">{{ created }}</td>
+  <td class="nowrap">
+    {% if let Some(e) = expires %}{{ e }}{% if expired %} (expired){% endif %}{%
+    else %}&mdash;{% endif %}
+  </td>
+  <td>
+    <button
+      type="button"
+      class="small danger"
+      hx-delete="/links/{{ id }}"
+      hx-target="#link-{{ id }}"
+      hx-swap="outerHTML swap:200ms"
+      hx-confirm="Delete this link? Its short URL will stop working."
+    >
+      Delete
+    </button>
+  </td>
+</tr>

@@ -1,0 +1,15 @@
+{% extends "base.html" %} {% block title %}Shortener &middot; short links,
+fast{% endblock %} {% block content %}
+<section class="hero">
+  <h1>Short links. Fast redirects.</h1>
+  <p class="lead">
+    A tiny URL shortener written in Rust: Axum, SeaORM, SQLite and htmx.
+  </p>
+  {% if user_email.is_some() %}
+  <a class="button big" href="/dashboard">Open dashboard</a>
+  {% else %}
+  <a class="button big" href="/register">Create a free account</a>
+  <a class="button big secondary" href="/login">Log in</a>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %} {% block title %}Dashboard &middot; Shortener{%
+endblock %} {% block content %}
+<section class="card">
+  <h2>Create a short link</h2>
+  <form
+    class="grid"
+    hx-post="/links"
+    hx-target="#link-rows"
+    hx-swap="afterbegin"
+    hx-indicator="#spinner"
+    data-reset-on-success
+  >
+    <label class="wide"
+      >Long URL
+      <input
+        type="url"
+        name="url"
+        placeholder="https://example.com/a/very/long/path"
+        required
+        maxlength="2048"
+      />
+    </label>
+    <label
+      >Custom alias <span class="muted">(optional)</span>
+      <input
+        type="text"
+        name="alias"
+        pattern="[A-Za-z0-9_\-]{3,32}"
+        maxlength="32"
+        placeholder="my-link"
+      />
+    </label>
+    <label
+      >Expires
+      <select name="ttl_days">
+        <option value="">Never</option>
+        <option value="1">1 day</option>
+        <option value="7">7 days</option>
+        <option value="30">30 days</option>
+        <option value="365">1 year</option>
+      </select>
+    </label>
+    <div class="actions">
+      <button type="submit">Shorten</button>
+      <span id="spinner" class="htmx-indicator muted">Working&hellip;</span>
+    </div>
+  </form>
+  <div id="create-error"></div>
+</section>
+
+<section class="card">
+  <div class="row">
+    <h2>Your links</h2>
+    <input
+      type="search"
+      name="q"
+      placeholder="Search links&hellip;"
+      autocomplete="off"
+      hx-get="/links"
+      hx-trigger="input changed delay:300ms, search"
+      hx-target="#link-rows"
+      hx-swap="innerHTML"
+      hx-indicator="#spinner"
+    />
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Short link</th>
+          <th>Destination</th>
+          <th class="num">Clicks</th>
+          <th>Created</th>
+          <th>Expires</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="link-rows">
+        {{ rows_html|safe }}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %} {% block title %}{{ status }} &middot; {{ title }}{%
+endblock %} {% block content %}
+<section class="card narrow center">
+  <p class="code">{{ status }}</p>
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ message }}</p>
+  <p><a class="button" href="/">Back to home</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %} {% block title %}Sign up &middot; Shortener{% endblock
+%} {% block content %}
+<section class="card narrow">
+  <h1>Create an account</h1>
+  {% if let Some(msg) = error %}
+  <div class="alert" role="alert">{{ msg }}</div>
+  {% endif %}
+  <form method="post" action="/register" class="stack">
+    <label
+      >E-mail
+      <input
+        type="email"
+        name="email"
+        value="{{ email }}"
+        required
+        autocomplete="email"
+        autofocus
+      />
+    </label>
+    <label
+      >Password <span class="muted">(min. 8 characters)</span>
+      <input
+        type="password"
+        name="password"
+        required
+        minlength="8"
+        maxlength="128"
+        autocomplete="new-password"
+      />
+    </label>
+    <button type="submit">Sign up</button>
+  </form>
+  <p class="muted">Already registered? <a href="/login">Log in</a></p>
+</section>
+{% endblock %}
