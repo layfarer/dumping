@@ -3,10 +3,10 @@
 A small compiler from arithmetic expressions to a stack VM.
 The Lean side proves the compiler correct. The Rust side is the executable implementation.
 
-| Part | Role |
-|------|------|
+| Part                 | Role                                                              |
+| -------------------- | ----------------------------------------------------------------- |
 | `lean/Compiler.lean` | Specification and proof of `exec (compile e) [] = some [eval e]`. |
-| `src/main.rs` | Parser, compiler, VM and CLI. |
+| `src/main.rs`        | Parser, compiler, VM and CLI.                                     |
 
 ## Usage
 
@@ -14,7 +14,7 @@ The Lean side proves the compiler correct. The Rust side is the executable imple
 cargo run
 
 # custom expression
-cargo run -- "2 + 3 * (4 + 5)"      
+cargo run -- "2 + 3 * (4 + 5)"
 
 cargo nextest run -- --nocapture
 ```
