@@ -24,7 +24,13 @@ struct Lsm {
 
 impl Lsm {
     fn new(limit: usize) -> Self {
-        Lsm { memtable: BTreeMap::new(), sstables: vec![], memtable_limit: limit, seq_writes: 0, table_probes: 0 }
+        Lsm {
+            memtable: BTreeMap::new(),
+            sstables: vec![],
+            memtable_limit: limit,
+            seq_writes: 0,
+            table_probes: 0,
+        }
     }
 
     fn put(&mut self, k: u32, v: u32) {
@@ -73,7 +79,10 @@ fn main() {
 
     println!("Ghi {n} key:");
     println!("  B-tree : {btree_random_writes} lần ghi ngẫu nhiên (random I/O)");
-    println!("  LSM    : {} lần flush tuần tự (sequential I/O)", lsm.seq_writes);
+    println!(
+        "  LSM    : {} lần flush tuần tự (sequential I/O)",
+        lsm.seq_writes
+    );
 
     // --- Đọc: B-tree luôn ~1 lookup; LSM có thể dò qua nhiều SSTable ---
     let mut found = 0;
@@ -84,8 +93,11 @@ fn main() {
     }
     println!("\nĐọc 1000 key (tìm thấy {found}):");
     println!("  B-tree : ~1000 lookup (mỗi lookup đi 1 đường root -> leaf)");
-    println!("  LSM    : {} lần mở SSTable (trung bình {:.1}/lookup)",
-        lsm.table_probes, lsm.table_probes as f64 / 1000.0);
+    println!(
+        "  LSM    : {} lần mở SSTable (trung bình {:.1}/lookup)",
+        lsm.table_probes,
+        lsm.table_probes as f64 / 1000.0
+    );
     println!("\n=> LSM ghi rẻ hơn nhiều nhưng đọc tốn hơn. Thực tế LSM dùng");
     println!("   Bloom filter + compaction để giảm chi phí đọc (RocksDB, Cassandra).");
 }
