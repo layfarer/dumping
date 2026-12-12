@@ -60,7 +60,7 @@ Running the compiled program on an empty stack yields exactly the value of the e
 theorem compile_correct (e : Expr) :
     exec (compile e) [] = some [eval e] := by
   have h := exec_compile e [] []
-  simpa using h
+  simpa [exec] using h
 
 -- Sanity check. The expected result is `some [29]`.
 #eval exec (compile (.add (.num 2) (.mul (.num 3) (.add (.num 4) (.num 5))))) []
