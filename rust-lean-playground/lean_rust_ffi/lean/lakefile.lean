@@ -24,4 +24,8 @@ lean_lib Lib where
 @[default_target]
 lean_exe ffi where
   root := `Main
-  moreLinkArgs := #["-L../rust/target/release", "-lrvm", "-lpthread", "-ldl", "-lm"]
+  moreLinkArgs := 
+  if System.Platform.isOSX then
+    #["-L../rust/target/release", "-lrvm"]
+  else
+    #["-L../rust/target/release", "-lrvm", "-lpthread", "-ldl", "-lm"]
