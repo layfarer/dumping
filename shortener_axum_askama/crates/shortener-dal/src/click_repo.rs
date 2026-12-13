@@ -3,8 +3,7 @@ use std::collections::HashMap;
 use async_trait::async_trait;
 use entity::{clicks, links};
 use sea_orm::{
-    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QuerySelect, Set, TransactionTrait,
-    sea_query::{Expr, ExprTrait},
+    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait, sea_query::{Expr, ExprTrait},
 };
 use shortener_core::{
     model::ClickEvent,
@@ -41,6 +40,8 @@ impl ClickRepository for SeaClickRepository {
             .select_only()
             .column(links::Column::Id)
             .filter(links::Column::Id.is_in(ids))
+            .order_by_asc(links::Column::Id)
+            .lock_exclusive()
             .into_tuple()
             .all(&txn)
             .await
