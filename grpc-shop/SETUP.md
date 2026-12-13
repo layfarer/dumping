@@ -94,18 +94,23 @@ chmod +x benchmark/*.sh
 ./benchmark/remote_benchmark.sh
 HOST=192.168.1.10 ./benchmark/remote_benchmark.sh
 
+# Browser-like: HTTP to the gateway, gRPC vs JSON inside (no grpcurl)
+./benchmark/local_benchmark.sh --mix
+./benchmark/remote_benchmark.sh --mix
+
 # One transport only, smaller run
 ./benchmark/local_benchmark.sh -t grpc -n "100" -r 1
 ```
 
 | Option | Meaning                  | Default         |
 |--------|--------------------------|-----------------|
-| `-t`   | `json`, `grpc` or `both` | `both`          |
+| `-t`   | `json`, `grpc`, `mix` or `both` | `both`   |
+| `--mix` | compare `json` with `mix` | off |
 | `-n`   | request counts           | `100 1000 3000` |
 | `-r`   | repetitions of each size | `3`             |
 | `-c`   | concurrent workers       | `1`             |
 
-Each run writes `<local|remote>_benchmark_raw.csv` and `<local|remote>_benchmark_summary.csv` into `benchmark/`. With `-t both` it also prints a side-by-side comparison and saves it to `<local|remote>_benchmark_comparison.csv`.
+Each run writes `<local|remote>_benchmark_raw.csv` and `<local|remote>_benchmark_summary.csv` into `benchmark/`. With `--mix` the file names start with `local_mix` or `remote_mix`. With `-t both` it also prints a side-by-side comparison and saves it to `<local|remote>_benchmark_comparison.csv`.
 
 ## 6. Stop and reset
 

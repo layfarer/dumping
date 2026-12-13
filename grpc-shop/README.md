@@ -250,6 +250,8 @@ The benchmarks live in `benchmark/` and call the gateway only. JSON mode uses `c
 | Catalog       | `GET /catalog?items=N`   | `shop.v1.Order/Catalog`          |
 | List products | `GET /products?limit=N`  | `shop.v1.Inventory/ListProducts` |
 
+`mix` mode is the common web setup. The client sends HTTP with `curl`, as a browser would, and the gateway calls the services with gRPC (`x-transport: grpc` on `:8000`). `--mix` compares it with `json` mode. Both use the same client, so the difference comes from the internal protocol, and `grpcurl` is not needed.
+
 Local and remote runs share one workload. Requests alternate between the two endpoints and cycle through limits 1, 3 and 10. The mix depends only on the request index, so both transports send the same sequence. All requests are read-only.
 
 To install the tools and run the benchmarks, see [SETUP.md](SETUP.md#5-run-the-benchmark).

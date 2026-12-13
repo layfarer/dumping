@@ -28,9 +28,17 @@ TIMEOUT=10
 
 usage() {
     cat <<USAGE
-Usage: $0 [-t json|grpc|both] [-n "100 1000 3000"] [-r tests] [-c concurrency]
+Usage: $0 [-t json|grpc|mix|both | --mix] [-n "100 1000 3000"] [-r tests] [-c concurrency]
+  --mix  compare json with mix (HTTP from the client, gRPC between services)
 USAGE
 }
+
+# getopts has no long options, so translate --mix first
+args=()
+for arg in "$@"; do
+    if [[ $arg == --mix ]]; then args+=(-t json+mix); else args+=("$arg"); fi
+done
+set -- ${args[@]+"${args[@]}"}
 
 while getopts "t:n:r:c:h" opt; do
     case $opt in
@@ -46,11 +54,15 @@ done
 case $TRANSPORT in
 json) TRANSPORTS=(json) ;;
 grpc) TRANSPORTS=(grpc) ;;
+mix) TRANSPORTS=(mix) ;;
+json+mix) TRANSPORTS=(json mix); LABEL=${LABEL}_mix ;;
 both) TRANSPORTS=(json grpc) ;;
 *) usage >&2; exit 1 ;;
 esac
 
-for tool in curl grpcurl jq uv; do
+TOOLS=(curl jq uv)
+[[ " ${TRANSPORTS[*]} " == *" grpc "* ]] && TOOLS+=(grpcurl)
+for tool in "${TOOLS[@]}"; do
     command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 1; }
 done
 
@@ -62,6 +74,12 @@ call() {
             "http://$HOST:$HTTP_PORT/catalog?items=$3" ;;
     json:products)
         curl -sSf --max-time "$TIMEOUT" --noproxy '*' -H 'x-transport: json' \
+            "http://$HOST:$HTTP_PORT/products?limit=$3" ;;
+    mix:catalog)
+        curl -sSf --max-time "$TIMEOUT" --noproxy '*' -H 'x-transport: grpc' \
+            "http://$HOST:$HTTP_PORT/catalog?items=$3" ;;
+    mix:products)
+        curl -sSf --max-time "$TIMEOUT" --noproxy '*' -H 'x-transport: grpc' \
             "http://$HOST:$HTTP_PORT/products?limit=$3" ;;
     grpc:catalog)
         grpcurl -plaintext -max-time "$TIMEOUT" \
@@ -197,7 +215,9 @@ names = {"mean_ms": "Mean", "p50_ms": "P50", "p90_ms": "P90", "p95_ms": "P95",
          "p99_ms": "P99", "min_ms": "Min", "max_ms": "Max", "req_s": "Req/s"}
 comparison = []
 for size, endpoint in sorted({(row[0], row[1]) for row in table}):
-    grpc = results.get((size, endpoint, "grpc"))
+    other = "mix" if (size, endpoint, "mix") in results else "grpc"
+    label = "Mix" if other == "mix" else "gRPC"
+    grpc = results.get((size, endpoint, other))
     json_data = results.get((size, endpoint, "json"))
     if not grpc or not json_data:
         continue
@@ -213,21 +233,21 @@ for size, endpoint in sorted({(row[0], row[1]) for row in table}):
     # Print the whole mix only, per-endpoint rows go to the CSV
     if endpoint == "all":
         print(f"\n========== {size} REQUESTS: latency in ms ==========")
-        print(f"{'Statistic':<12}{'gRPC':>12}{'JSON':>12}{'Difference':>14}{'Change':>12}")
+        print(f"{'Statistic':<12}{label:>12}{'JSON':>12}{'Difference':>14}{'Change':>12}")
         print("-" * 62)
         for name, g, j, diff, change in lines:
             print(f"{name:<12}{g:>12.2f}{j:>12.2f}{diff:>+14.2f}{change:>+11.2f}%")
 
 if comparison:
-    print("\nDifference = JSON - gRPC. Change is relative to gRPC.")
+    print(f"\nDifference = JSON - {label}. Change is relative to {label}.")
     with open(comparison_file, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["size", "endpoint", "statistic", "grpc", "json",
+        writer.writerow(["size", "endpoint", "statistic", other, "json",
                          "difference", "change_percent"])
         writer.writerows(comparison)
     print(f"Comparison saved to: {comparison_file}")
 else:
-    print("\nNo side-by-side comparison: it needs results from both transports (-t both).")
+    print("\nNo side-by-side comparison: use -t both or --mix.")
 PY
 
 echo
