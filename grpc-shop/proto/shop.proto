@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package shop.v1;
+
+service Inventory {
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+  rpc Reserve(ReserveRequest) returns (ReserveResponse);
+  // Server streaming: one message now, then one per stock change
+  rpc WatchStock(WatchStockRequest) returns (stream StockUpdate);
+}
+
+service Order {
+  rpc CreateOrder(CreateOrderRequest) returns (OrderReply);
+  rpc GetOrder(GetOrderRequest) returns (OrderReply);
+  // Read-only path through all three services, used by the benchmark
+  rpc Catalog(ListProductsRequest) returns (ListProductsResponse);
+}
+
+message Product {
+  uint32 id = 1;
+  string name = 2;
+  int64 price_cents = 3;
+  uint32 stock = 4;
+}
+
+message ListProductsRequest {
+  uint32 limit = 1;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+}
+
+message ReserveRequest {
+  uint32 product_id = 1;
+  uint32 quantity = 2;
+}
+
+message ReserveResponse {
+  uint32 remaining = 1;
+  int64 unit_price_cents = 2;
+}
+
+message WatchStockRequest {
+  uint32 product_id = 1;
+}
+
+message StockUpdate {
+  uint32 product_id = 1;
+  uint32 stock = 2;
+}
+
+message CreateOrderRequest {
+  uint32 product_id = 1;
+  uint32 quantity = 2;
+}
+
+message GetOrderRequest {
+  uint64 order_id = 1;
+}
+
+message OrderReply {
+  uint64 order_id = 1;
+  uint32 product_id = 2;
+  uint32 quantity = 3;
+  int64 total_cents = 4;
+}
