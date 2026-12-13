@@ -4,43 +4,45 @@ Three services, three languages, one `.proto` contract.
 
 | Service   | Language | Stack                    | Storage           | Port                        |
 |-----------|----------|--------------------------|-------------------|-----------------------------|
-| gateway   | Python   | FastAPI + grpcio         | none              | 8000 (HTTP)                 |
+| gateway   | Python   | FastAPI + grpcio         | none              | 8000 (HTTP), 50050 (gRPC)   |
 | order     | C++      | grpc++ + SQLite          | `order.db`        | 50052 (gRPC), 8082 (JSON)   |
 | inventory | Rust     | tonic + axum + rusqlite  | `inventory.db`    | 50051 (gRPC), 8081 (JSON)   |
 
-There is no frontend. Everything is driven with `curl`.
+There is no frontend. The demo is driven with `curl`, and the benchmarks use `curl` and `grpcurl`.
 
 Install the tooling and start the services with [SETUP.md](SETUP.md) first.
 
 ## Architecture
 
 ```text
-                 +------------------+
-                 |       curl       |
-                 +--------+---------+
-                          | HTTP/1.1 + JSON
-                          v
-              +-----------+------------+
-              |   gateway (Python)     |
-              |         :8000          |
-              +-----+------------+-----+
-                    |            |
-                    v            |
-           +--------+-------+    |
-           |  order (C++)   |    |
-           | :50052 / :8082 |    |
-           +---+--------+---+    |
-               |        |        |
-               |        v        v
-               |   +----+--------+----+
-               |   | inventory (Rust) |
-               |   |  :50051 / :8081  |
-               |   +--------+---------+
-               v            v
-         [ order.db ]  [ inventory.db ]
+      +--------------------+      +--------------------+
+      |        curl        |      |      grpcurl       |
+      +---------+----------+      +---------+----------+
+                | HTTP/1.1 + JSON           | gRPC
+                v                           v
+      +---------+---------------------------+----------+
+      |               gateway (Python)                 |
+      |       :8000 HTTP        :50050 gRPC            |
+      +----------+---------------------------+---------+
+                 |                           |
+                 v                           |
+        +--------+-------+                   |
+        |  order (C++)   |                   |
+        | :50052 / :8082 |                   |
+        +---+--------+---+                   |
+            |        |                       |
+            |        v                       v
+            |   +----+-----------------------+----+
+            |   |        inventory (Rust)         |
+            |   |         :50051 / :8081          |
+            |   +----------------+----------------+
+            v                    v
+      [ order.db ]        [ inventory.db ]
 
 Internal arrows are either ALL gRPC or ALL JSON (per request).
 ```
+
+Clients talk to the Python gateway only. The order and inventory ports are internal. On `:8000` the `x-transport` header picks the internal protocol. Calls that arrive on `:50050` always use gRPC internally. That port serves `Inventory.ListProducts` and `Order.Catalog` only.
 
 Each service owns its database.
 
@@ -69,7 +71,7 @@ gRPC is a Remote Procedure Call framework. You declare services and messages in 
 | Deadline propagation  | gateway → order → inventory                              |
 | Status codes          | `NOT_FOUND`, `FAILED_PRECONDITION`, `DEADLINE_EXCEEDED`  |
 | Metadata              | `x-request-id` appears in the logs of all services       |
-| Binary encoding       | `benchmark.py` compares gRPC and JSON                      |
+| Binary encoding       | `benchmark/` compares gRPC and JSON                      |
 
 ## The contract
 
@@ -163,7 +165,10 @@ grpc-shop/
 │   ├── build.rs        # generates code with tonic-prost-build
 │   └── src/main.rs
 ├── README.md           # concepts and curl usage
-├── benchmark.py        # JSON vs gRPC load test
+├── benchmark/
+│   ├── benchmark_common.sh # shared logic
+│   ├── local_benchmark.sh  # against 127.0.0.1
+│   └── remote_benchmark.sh # against the remote host
 └── SETUP.md            # tooling and startup
 ```
 
@@ -238,19 +243,23 @@ The order service builds its `ClientContext` with `grpc::ClientContext::FromServ
 
 ## Benchmark: gRPC vs JSON
 
-`benchmark.py` sends `GET /catalog` through gateway, order and inventory in both modes. It runs 1, 100, 10,000 and 1,000,000 requests. The path is read-only, so stock is not used up.
+The benchmarks live in `benchmark/` and call the gateway only. JSON mode uses `curl` with `x-transport: json`. gRPC mode uses `grpcurl` with `proto/shop.proto`, so server reflection is not needed.
 
-```bash
-uv run --project gateway benchmark.py
-uv run --project gateway benchmark.py --sizes 1 100 10000 --items 100
-```
+| Request       | JSON (`curl` to `:8000`) | gRPC (`grpcurl` to `:50050`)     |
+|---------------|--------------------------|----------------------------------|
+| Catalog       | `GET /catalog?items=N`   | `shop.v1.Order/Catalog`          |
+| List products | `GET /products?limit=N`  | `shop.v1.Inventory/ListProducts` |
 
-How to read the results:
+Local and remote runs share one workload. Requests alternate between the two endpoints and cycle through limits 1, 3 and 10. The mix depends only on the request index, so both transports send the same sequence. All requests are read-only.
 
-- The 1,000,000 run can take a long time. Use `--sizes` to skip it while experimenting.
-- A single request is noisy. Trust the larger runs.
-- The single-process Python gateway and load generator are likely bottlenecks. The gap between modes can be small, and gRPC is not guaranteed to win.
-- Try `--items 1000` to see how payload size changes the result.
+To install the tools and run the benchmarks, see [SETUP.md](SETUP.md#5-run-the-benchmark).
+
+### How to read the results
+
+- Latency covers the whole process: startup, a new TCP connection, the request and the response.
+- `grpcurl` parses the `.proto` file on every call, and its startup is usually heavier than `curl`. A slower gRPC result does not mean the gRPC protocol is slower.
+- Real gRPC clients reuse one HTTP/2 connection. This benchmark does not measure that benefit.
+- Failed requests are counted as errors and excluded from latency.
 
 ## Trade-offs
 

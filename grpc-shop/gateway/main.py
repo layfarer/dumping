@@ -1,3 +1,5 @@
+import argparse
+import ipaddress
 import json
 import os
 import uuid
@@ -7,6 +9,7 @@ import grpc
 import httpx
 import shop_pb2
 import shop_pb2_grpc
+import uvicorn
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -139,6 +142,34 @@ class JsonBackend:
         return events()
 
 
+async def forward(method, request, context):
+    """Forward a unary gRPC call to the service that owns it."""
+    incoming = dict(context.invocation_metadata())
+    headers = {"x-request-id": incoming.get("x-request-id") or str(uuid.uuid4())}
+    if delay := incoming.get("x-demo-delay-ms"):
+        headers["x-demo-delay-ms"] = delay
+    try:
+        return await method(request, timeout=DEADLINE, metadata=list(headers.items()))
+    except grpc.aio.AioRpcError as error:
+        await context.abort(error.code(), error.details())
+
+
+class InventoryGateway(shop_pb2_grpc.InventoryServicer):
+    def __init__(self, backend: GrpcBackend):
+        self.backend = backend
+
+    async def ListProducts(self, request, context):
+        return await forward(self.backend.inventory.ListProducts, request, context)
+
+
+class OrderGateway(shop_pb2_grpc.OrderServicer):
+    def __init__(self, backend: GrpcBackend):
+        self.backend = backend
+
+    async def Catalog(self, request, context):
+        return await forward(self.backend.order.Catalog, request, context)
+
+
 def http_client(port: int) -> httpx.AsyncClient:
     return httpx.AsyncClient(
         base_url=f"http://127.0.0.1:{port}",
@@ -161,7 +192,18 @@ async def lifespan(app: FastAPI):
             "grpc": GrpcBackend(inventory_channel, order_channel),
             "json": JsonBackend(inventory_http, order_http),
         }
-        yield
+        # Public gRPC entry point, next to the HTTP one
+        server = grpc.aio.server()
+        backend = app.state.backends["grpc"]
+        shop_pb2_grpc.add_InventoryServicer_to_server(InventoryGateway(backend), server)
+        shop_pb2_grpc.add_OrderServicer_to_server(OrderGateway(backend), server)
+        address = getattr(app.state, "grpc_address", "127.0.0.1:50050")
+        server.add_insecure_port(address)
+        await server.start()
+        try:
+            yield
+        finally:
+            await server.stop(grace=1)
 
 
 app = FastAPI(lifespan=lifespan)
@@ -235,3 +277,26 @@ async def watch(product_id: int, request: Request):
     backend, headers = context(request)
     events = await backend.watch(product_id, headers)
     return StreamingResponse(events, media_type="text/event-stream")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run the gateway (HTTP and gRPC).")
+    parser.add_argument(
+        "--ip",
+        type=ipaddress.ip_address,
+        default=ipaddress.ip_address("127.0.0.1"),
+        help="address to listen on",
+    )
+    parser.add_argument("--port", type=int, default=8000, help="HTTP port")
+    parser.add_argument("--grpc-port", type=int, default=50050, help="gRPC port")
+    args = parser.parse_args()
+
+    ip = str(args.ip)
+    # gRPC needs brackets around an IPv6 address
+    host = f"[{ip}]" if args.ip.version == 6 else ip
+    app.state.grpc_address = f"{host}:{args.grpc_port}"
+    uvicorn.run(app, host=ip, port=args.port, access_log=False)
+
+
+if __name__ == "__main__":
+    main()

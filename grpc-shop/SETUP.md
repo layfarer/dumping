@@ -7,7 +7,8 @@ Commands assume macOS with Homebrew. Every code block starts from the project ro
 ## 1. Install tooling
 
 ```bash
-brew install protobuf grpc cmake rustup uv cpp-httplib nlohmann-json
+brew install protobuf grpc cmake rustup uv cpp-httplib nlohmann-json \
+  bash grpcurl jq  # needed by the benchmark scripts
 
 # Homebrew does not put rustup on PATH by default
 export PATH="$(brew --prefix rustup)/bin:$PATH"
@@ -59,9 +60,11 @@ cd order && ./build/order
 ```
 
 ```bash
-# Terminal 3: HTTP on :8000
-cd gateway && uv run uvicorn main:app --port 8000 --no-access-log
+# Terminal 3: HTTP on :8000, gRPC on :50050
+cd gateway && uv run main.py --ip 127.0.0.1 --port 8000
 ```
+
+For the remote benchmark, start the gateway on the remote machine with `--ip 0.0.0.0` instead. This exposes ports 8000 and 50050 on every network interface without authentication, so use it on a trusted network only. The other two services can stay on `127.0.0.1` of that machine.
 
 Run each command from the folder shown, because the SQLite files are created in the current directory.
 
@@ -75,13 +78,36 @@ A JSON list with three products means the gateway can reach inventory. Continue 
 
 To default to JSON mode, start the gateway with `TRANSPORT=json` in front of the command.
 
-Run the benchmark from the project root while all three services are up.
+## 5. Run the benchmark
+
+Keep all three services running. Run these commands from the project root.
 
 ```bash
-uv run --project gateway benchmark.py
+chmod +x benchmark/*.sh
 ```
 
-## 5. Stop and reset
+```bash
+# Services on this machine
+./benchmark/local_benchmark.sh
+
+# Services on the remote host (default 100.89.125.30)
+./benchmark/remote_benchmark.sh
+HOST=192.168.1.10 ./benchmark/remote_benchmark.sh
+
+# One transport only, smaller run
+./benchmark/local_benchmark.sh -t grpc -n "100" -r 1
+```
+
+| Option | Meaning                  | Default         |
+|--------|--------------------------|-----------------|
+| `-t`   | `json`, `grpc` or `both` | `both`          |
+| `-n`   | request counts           | `100 1000 3000` |
+| `-r`   | repetitions of each size | `3`             |
+| `-c`   | concurrent workers       | `1`             |
+
+Each run writes `<local|remote>_benchmark_raw.csv` and `<local|remote>_benchmark_summary.csv` into `benchmark/`.
+
+## 6. Stop and reset
 
 Press `Ctrl+C` in each terminal. To reset stock and orders, stop the services and delete the databases.
 
