@@ -45,21 +45,38 @@ fn run_election(nodes: &mut Vec<Node>, candidate: usize) -> bool {
         }
     }
     let majority = nodes.len() / 2 + 1;
-    println!("  node {candidate} ứng cử term {new_term}: {votes}/{} phiếu (cần {majority})", nodes.len());
+    println!(
+        "  node {candidate} ứng cử term {new_term}: {votes}/{} phiếu (cần {majority})",
+        nodes.len()
+    );
     votes >= majority
 }
 
 /// Chọn candidate = node còn sống có timeout nhỏ nhất.
 fn elect(nodes: &mut Vec<Node>) -> Option<usize> {
-    let cand = nodes.iter().filter(|n| n.alive).min_by_key(|n| n.election_timeout)?.id;
-    if run_election(nodes, cand) { Some(cand) } else { None }
+    let cand = nodes
+        .iter()
+        .filter(|n| n.alive)
+        .min_by_key(|n| n.election_timeout)?
+        .id;
+    if run_election(nodes, cand) {
+        Some(cand)
+    } else {
+        None
+    }
 }
 
 fn main() {
     banner("Bầu leader trong cluster 5 node");
     let timeouts = [150, 210, 180, 250, 300]; // timeout ngẫu nhiên của từng node
     let mut nodes: Vec<Node> = (0..5)
-        .map(|i| Node { id: i, alive: true, term: 0, voted_for: None, election_timeout: timeouts[i] })
+        .map(|i| Node {
+            id: i,
+            alive: true,
+            term: 0,
+            voted_for: None,
+            election_timeout: timeouts[i],
+        })
         .collect();
 
     let leader = elect(&mut nodes).unwrap();
@@ -71,17 +88,36 @@ fn main() {
     println!("  => Leader mới: node {leader2}");
 
     banner("Chết thêm 2 node -> còn 2/5, mất đa số");
-    let others: Vec<usize> = nodes.iter().filter(|n| n.alive && n.id != leader2).map(|n| n.id).take(2).collect();
-    for o in others { nodes[o].alive = false; }
+    let others: Vec<usize> = nodes
+        .iter()
+        .filter(|n| n.alive && n.id != leader2)
+        .map(|n| n.id)
+        .take(2)
+        .collect();
+    for o in others {
+        nodes[o].alive = false;
+    }
     match elect(&mut nodes) {
         Some(l) => println!("  => Leader: {l}"),
-        None => println!("  => KHÔNG bầu được leader: cluster ngừng nhận ghi để giữ tính đúng đắn."),
+        None => {
+            println!("  => KHÔNG bầu được leader: cluster ngừng nhận ghi để giữ tính đúng đắn.")
+        }
     }
 
     banner("Vì sao 3 hoặc 5 node?");
     println!("{:<6} {:<10} {}", "N", "đa số", "chịu được mấy node chết");
     for n in 1..=7usize {
         let majority = n / 2 + 1;
-        println!("{:<6} {:<10} {}{}", n, majority, n - majority, if n % 2 == 0 { "   <- chịu lỗi y như N-1 nhưng tốn thêm 1 node" } else { "" });
+        println!(
+            "{:<6} {:<10} {}{}",
+            n,
+            majority,
+            n - majority,
+            if n % 2 == 0 {
+                "   <- chịu lỗi y như N-1 nhưng tốn thêm 1 node"
+            } else {
+                ""
+            }
+        );
     }
 }
