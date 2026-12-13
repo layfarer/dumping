@@ -105,7 +105,7 @@ HOST=192.168.1.10 ./benchmark/remote_benchmark.sh
 | `-r`   | repetitions of each size | `3`             |
 | `-c`   | concurrent workers       | `1`             |
 
-Each run writes `<local|remote>_benchmark_raw.csv` and `<local|remote>_benchmark_summary.csv` into `benchmark/`.
+Each run writes `<local|remote>_benchmark_raw.csv` and `<local|remote>_benchmark_summary.csv` into `benchmark/`. With `-t both` it also prints a side-by-side comparison and saves it to `<local|remote>_benchmark_comparison.csv`.
 
 ## 6. Stop and reset
 

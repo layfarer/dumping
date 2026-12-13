@@ -1,7 +1,7 @@
 *.db
 target/
 build/
-benchmark_*
+*.csv
 .venv/
 __pycache__/
 *_pb2*

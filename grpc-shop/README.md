@@ -4,9 +4,9 @@ Three services, three languages, one `.proto` contract.
 
 | Service   | Language | Stack                    | Storage           | Port                        |
 |-----------|----------|--------------------------|-------------------|-----------------------------|
-| gateway   | Python   | FastAPI + grpcio         | none              | 8000 (HTTP), 50050 (gRPC)   |
-| order     | C++      | grpc++ + SQLite          | `order.db`        | 50052 (gRPC), 8082 (JSON)   |
+| gateway   | Python   | FastAPI + grpcio         | none              | 50050 (gRPC), 8000 (JSON)   |
 | inventory | Rust     | tonic + axum + rusqlite  | `inventory.db`    | 50051 (gRPC), 8081 (JSON)   |
+| order     | C++      | grpc++ + SQLite          | `order.db`        | 50052 (gRPC), 8082 (JSON)   |
 
 There is no frontend. The demo is driven with `curl`, and the benchmarks use `curl` and `grpcurl`.
 
