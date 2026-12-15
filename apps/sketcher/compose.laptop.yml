@@ -1,7 +1,6 @@
 services:
   gateway:
     build: { context: ., dockerfile: gateway/Dockerfile }
-    init: true
     environment:
       GRPC_ADDR: ${GRPC_ADDR:?Set GRPC_ADDR in .env.}
       REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-120}

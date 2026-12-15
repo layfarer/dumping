@@ -18,6 +18,8 @@ BACKEND = os.getenv("INFERENCE_BACKEND", "ollama")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
 MODEL = os.getenv("MODEL", "qwen3.5:9b")
 PORT = os.getenv("GRPC_PORT", "50051")
+# Maximum number of generated tokens in one answer. Use -1 for no limit.
+MAX_TOKENS = int(os.getenv("MAX_TOKENS") or "40")
 PROMPT = (
     os.getenv("PROMPT")
     or "Guess what this hand-drawn sketch shows. Answer in English with one short sentence."
@@ -47,7 +49,7 @@ async def ollama_tokens(png):
         "stream": True,
         "think": False,
         "keep_alive": "30m",
-        "options": {"num_predict": 40},
+        "options": {"num_predict": MAX_TOKENS},
         "messages": [
             {
                 "role": "user",

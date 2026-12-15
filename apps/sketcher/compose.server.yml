@@ -8,6 +8,7 @@ services:
       OLLAMA_URL: http://host.docker.internal:11434
       MODEL: ${MODEL:-qwen3.5:9b}
       PROMPT: ${PROMPT:-}
+      MAX_TOKENS: ${MAX_TOKENS:-40}
     ports:
       # Publish on the Tailscale interface only.
       - "${TAILSCALE_IP:?Set TAILSCALE_IP in .env.}:50051:50051"
