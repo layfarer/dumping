@@ -48,7 +48,7 @@ impl TestApp {
         .await
         .unwrap();
         db.migrate().await.unwrap();
-        let repos = db.repositories();
+        let repos = db.repositories().await;
         let (state, worker) = AppState::build(repos.clone(), config);
         tokio::spawn(worker.run());
         Self {
@@ -297,7 +297,7 @@ async fn register_validation_and_duplicates_rerender_the_form() {
         )
         .await;
     assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    assert!(body_string(res).await.contains("valid e-mail"));
+    assert!(body_string(res).await.contains("valid email"));
 
     let res = app
         .post_form("/register", "email=a%40b.co&password=short", None, false)
@@ -336,7 +336,7 @@ async fn login_logout_cycle() {
     assert!(
         body_string(res)
             .await
-            .contains("invalid e-mail or password")
+            .contains("invalid email or password")
     );
 
     let res = app
@@ -565,7 +565,7 @@ async fn unknown_and_implausible_codes_are_404() {
     ] {
         let res = app.get(path, None).await;
         assert_eq!(res.status(), StatusCode::NOT_FOUND, "{path}");
-        assert!(body_string(res).await.contains("find that page"));
+        assert!(body_string(res).await.contains("404 NOT_FOUND"));
     }
 }
 

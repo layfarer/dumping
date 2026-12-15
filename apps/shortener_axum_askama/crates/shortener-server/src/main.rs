@@ -7,11 +7,11 @@ use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    // `.env` is optional; real environment variables always win.
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,tower_http=info")),
+            EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| EnvFilter::new("info,tower_http=info")),
         )
         .init();
 
@@ -29,7 +29,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     // --- composition root ---------------------------------------------------
     let bind_addr = config.bind_addr;
-    let (state, click_worker) = AppState::build(db.repositories(), config);
+    let (state, click_worker) = AppState::build(db.repositories().await, config);
     let click_task = tokio::spawn(click_worker.run());
     let maintenance_task = tokio::spawn(state.clone().run_maintenance(Duration::from_secs(300)));
 
@@ -38,16 +38,22 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!("listening on http://{}", listener.local_addr()?);
 
-    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await?;
 
     // --- orderly shutdown ---------------------------------------------------
     // `app` (and with it every ClickRecorder) is gone now, so the click worker
     // sees a closed channel, flushes its buffer and returns.
     tracing::info!("server stopped, flushing pending clicks");
     maintenance_task.abort();
-    if tokio::time::timeout(Duration::from_secs(10), click_task).await.is_err() {
+    if tokio::time::timeout(Duration::from_secs(10), click_task)
+        .await
+        .is_err()
+    {
         tracing::warn!("click worker did not finish in time");
     }
     db.close().await;
@@ -64,7 +70,7 @@ fn ensure_sqlite_dir(url: &str) -> std::io::Result<()> {
         .next()
         .unwrap_or_default();
     if path.is_empty() || path.starts_with(':') {
-        return Ok(()); // in-memory database
+        return Ok(());
     }
     match std::path::Path::new(path).parent() {
         Some(dir) if !dir.as_os_str().is_empty() => std::fs::create_dir_all(dir),
@@ -74,7 +80,9 @@ fn ensure_sqlite_dir(url: &str) -> std::io::Result<()> {
 
 async fn shutdown_signal() {
     let ctrl_c = async {
-        signal::ctrl_c().await.expect("failed to install Ctrl+C handler");
+        signal::ctrl_c()
+            .await
+            .expect("failed to install Ctrl+C handler");
     };
     #[cfg(unix)]
     let terminate = async {
@@ -92,4 +100,3 @@ async fn shutdown_signal() {
     }
     tracing::info!("shutdown signal received");
 }
-

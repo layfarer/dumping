@@ -71,7 +71,7 @@ impl IntoResponse for AuthRejection {
                     .insert("HX-Redirect", HeaderValue::from_static("/login"));
                 res
             }
-            AuthRejection::Browser => Redirect::to("login").into_response(),
+            AuthRejection::Browser => Redirect::to("/login").into_response(),
             AuthRejection::Failure(e) => e.into_response(),
         }
     }

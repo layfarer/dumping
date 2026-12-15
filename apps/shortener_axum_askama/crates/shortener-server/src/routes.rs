@@ -33,13 +33,22 @@ pub fn router(state: AppState) -> Router {
             "/register",
             get(account::register_page).merge(post(account::register_submit).layer(auth_limit())),
         )
-        .route("/login", get(account::login_page).merge(post(account::login_submit).layer(auth_limit())))
+        .route(
+            "/login",
+            get(account::login_page).merge(post(account::login_submit).layer(auth_limit())),
+        )
         .route("/logout", post(account::logout))
         // --- htmx fragments ----------------------------------------------
-        .route("/links", get(links::list).merge(post(links::create).layer(write_limit())))
+        .route(
+            "/links",
+            get(links::list).merge(post(links::create).layer(write_limit())),
+        )
         .route("/links/{id}", delete(links::delete).layer(write_limit()))
         // --- JSON API ----------------------------------------------------
-        .route("/api/v1/links", get(api::list).merge(post(api::create).layer(write_limit())))
+        .route(
+            "/api/v1/links",
+            get(api::list).merge(post(api::create).layer(write_limit())),
+        )
         // --- infrastructure ----------------------------------------------
         .route("/healthz", get(health::healthz))
         .route("/static/{file}", get(assets::serve))
@@ -74,4 +83,3 @@ pub fn router(state: AppState) -> Router {
         )
         .with_state(state)
 }
-

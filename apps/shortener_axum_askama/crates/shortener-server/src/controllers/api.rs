@@ -11,7 +11,9 @@ use shortener_core::{
     service::CreateLink,
 };
 
-use crate::{auth::CurrentUser, error::ApiError, forms::ListParams, state::AppState, views::short_url};
+use crate::{
+    auth::CurrentUser, error::ApiError, forms::ListParams, state::AppState, views::short_url,
+};
 
 #[derive(Debug, Deserialize)]
 pub struct CreateLinkRequest {
@@ -63,7 +65,14 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<LinkResponse>), ApiError> {
     let link = state
         .links
-        .create(user.id, CreateLink { target_url: req.url, alias: req.alias, ttl_days: req.ttl_days })
+        .create(
+            user.id,
+            CreateLink {
+                target_url: req.url,
+                alias: req.alias,
+                ttl_days: req.ttl_days,
+            },
+        )
         .await?;
     state.cache.invalidate(&link.code).await;
     Ok((StatusCode::CREATED, Json(LinkResponse::new(link, &state))))
@@ -90,7 +99,10 @@ pub async fn list(
         total: page.total,
         page: page.page,
         per_page: page.per_page,
-        items: page.items.into_iter().map(|l| LinkResponse::new(l, &state)).collect(),
+        items: page
+            .items
+            .into_iter()
+            .map(|l| LinkResponse::new(l, &state))
+            .collect(),
     }))
 }
-

@@ -97,7 +97,7 @@ pub async fn list(
     Ok(render(rows)?.into_response())
 }
 
-/// `DELETE /links/{id}` -> empty body; htmx swaps the row out (`outerHTML`).
+/// `DELETE /links/{id}` -> empty body. Htmx swaps the row out (`outerHTML`).
 pub async fn delete(
     State(state): State<AppState>,
     CurrentUser(user): CurrentUser,
