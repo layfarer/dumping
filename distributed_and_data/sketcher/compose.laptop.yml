@@ -1,0 +1,17 @@
+services:
+  gateway:
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    init: true
+    environment:
+      GRPC_ADDR: ${GRPC_ADDR:?Set GRPC_ADDR in .env.}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-120}
+    ports:
+      # Only this laptop can open the page.
+      - "127.0.0.1:3000:3000"
+
+  # Offline fallback that needs no home server.
+  inference-mock:
+    profiles: [mock]
+    build: { context: ., dockerfile: inference/Dockerfile }
+    environment:
+      INFERENCE_BACKEND: mock
