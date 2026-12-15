@@ -105,7 +105,7 @@ fn main() {
     }
 
     banner("Vì sao 3 hoặc 5 node?");
-    println!("{:<6} {:<10} {}", "N", "đa số", "chịu được mấy node chết");
+    println!("{:<6} {:<10} chịu được mấy node chết", "N", "đa số");
     for n in 1..=7usize {
         let majority = n / 2 + 1;
         println!(

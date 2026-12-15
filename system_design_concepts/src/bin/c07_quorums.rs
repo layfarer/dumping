@@ -35,7 +35,7 @@ fn main() {
     banner("Quorum: N=5, thử nhiều cấu hình (R, W)");
     let n = 5;
     let mut rng = Rng::new(7);
-    println!("{:<4} {:<4} {:<8} {:<14} {}", "R", "W", "R+W>N?", "đọc bản mới", "nhận xét");
+    println!("{:<4} {:<4} {:<8} {:<14} nhận xét", "R", "W", "R+W>N?", "đọc bản mới");
     for (r, w) in [(1, 1), (2, 2), (1, 5), (3, 3), (2, 4), (5, 1)] {
         let trials = 20_000;
         let fresh = (0..trials).filter(|_| trial(&mut rng, n, w, r)).count();

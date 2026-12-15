@@ -7,7 +7,7 @@
 //! đồng ý thì ra lệnh commit, ngược lại abort. Đúng tuyệt đối nhưng *blocking*:
 //! nếu coordinator chết sau prepare, các participant giữ khóa chờ mãi.
 //!
-//! **Saga**: chạy tuần tự từng bước local transaction; nếu bước k thất bại thì
+//! **Saga**: chạy tuần tự từng bước local transaction. Nếu bước k thất bại thì
 //! chạy **compensation** (hoàn tác nghiệp vụ) cho các bước 1..k-1 theo thứ tự ngược.
 //! Không giữ khóa dài, nhưng có trạng thái trung gian nhìn thấy được (không isolated).
 

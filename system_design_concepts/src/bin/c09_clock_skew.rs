@@ -11,16 +11,24 @@
 use sysdesign::banner;
 
 /// Đồng hồ vật lý của 1 máy = thời gian thật + độ lệch.
-struct PhysicalClock { skew_ms: i64 }
+struct PhysicalClock {
+    skew_ms: i64,
+}
 impl PhysicalClock {
-    fn now(&self, real_ms: i64) -> i64 { real_ms + self.skew_ms }
+    fn now(&self, real_ms: i64) -> i64 {
+        real_ms + self.skew_ms
+    }
 }
 
 /// Đồng hồ Lamport.
 struct Lamport(u64);
 impl Lamport {
-    fn tick(&mut self) -> u64 { self.0 += 1; self.0 }          // sự kiện cục bộ / gửi
-    fn receive(&mut self, remote: u64) -> u64 {                  // nhận message
+    fn tick(&mut self) -> u64 {
+        self.0 += 1;
+        self.0
+    } // sự kiện cục bộ / gửi
+    fn receive(&mut self, remote: u64) -> u64 {
+        // nhận message
         self.0 = self.0.max(remote) + 1;
         self.0
     }
@@ -44,9 +52,9 @@ fn main() {
     banner("Lamport clock giữ đúng quan hệ nhân quả");
     let mut la = Lamport(0);
     let mut lb = Lamport(0);
-    let ts_a = la.tick();             // A ghi, gửi kèm ts_a cho B
-    let _ = lb.receive(ts_a);         // B nhận (B biết A đã ghi)
-    let ts_b = lb.tick();             // B ghi sau
+    let ts_a = la.tick(); // A ghi, gửi kèm ts_a cho B
+    let _ = lb.receive(ts_a); // B nhận (B biết A đã ghi)
+    let ts_b = lb.tick(); // B ghi sau
     println!("A ghi: lamport = {ts_a}");
     println!("B ghi sau khi thấy A: lamport = {ts_b}");
     println!("ts_b > ts_a ? {}  <- nhân quả được bảo toàn.", ts_b > ts_a);
