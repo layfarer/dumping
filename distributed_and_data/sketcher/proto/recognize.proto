@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package recognize.v1;
+
+// Recognizes hand-drawn pictures.
+service Recognizer {
+  // Takes one PNG image and streams the guess back in chunks.
+  rpc Recognize(RecognizeRequest) returns (stream RecognizeChunk);
+}
+
+message RecognizeRequest {
+  // PNG bytes of the drawing.
+  bytes png = 1;
+}
+
+message RecognizeChunk {
+  // The next piece of generated text.
+  string text = 1;
+}

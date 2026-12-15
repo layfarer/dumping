@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sketch Guess</title>
+<style>
+  body { font-family: sans-serif; width: 400px; margin: 24px auto; }
+  canvas { border: 1px solid #888; touch-action: none; cursor: crosshair; }
+  canvas.dragging { outline: 2px dashed #888; outline-offset: 2px; }
+  button { padding: 8px 16px; margin: 8px 8px 8px 0; }
+  #output { border: 1px solid #888; min-height: 60px; padding: 8px; white-space: pre-wrap; }
+  #stats { color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+<canvas id="canvas" width="400" height="400"></canvas>
+<div>
+  <button id="refresh">Refresh</button>
+  <button id="attach">Attach</button>
+  <button id="recognize">Recognize</button>
+  <input id="file" type="file" accept="image/*" hidden>
+</div>
+<div id="output"></div>
+<p id="stats"></p>
+<script>
+const $ = (id) => document.getElementById(id);
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+let drawing = false, controller = null;
+
+function clearCanvas() {
+  // A white fill avoids a transparent image that turns black.
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+clearCanvas();
+ctx.lineWidth = 6;
+ctx.lineCap = ctx.lineJoin = "round";
+
+canvas.onpointerdown = (e) => {
+  drawing = true;
+  canvas.setPointerCapture(e.pointerId);
+  ctx.beginPath();
+  ctx.moveTo(e.offsetX, e.offsetY);
+};
+canvas.onpointermove = (e) => {
+  if (!drawing) return;
+  ctx.lineTo(e.offsetX, e.offsetY);
+  ctx.stroke();
+};
+canvas.onpointerup = canvas.onpointercancel = () => { drawing = false; };
+
+function resetResult() {
+  controller?.abort();
+  controller = null;
+  $("output").textContent = $("stats").textContent = "";
+  $("recognize").disabled = false;
+}
+
+$("refresh").onclick = () => {
+  resetResult();
+  clearCanvas();
+};
+
+$("attach").onclick = () => $("file").click();
+
+async function loadImage(file) {
+  resetResult();
+  try {
+    const image = await createImageBitmap(file);
+    // Fit the picture inside the canvas and keep its aspect ratio.
+    const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
+    const w = image.width * scale, h = image.height * scale;
+    clearCanvas();
+    ctx.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    image.close();
+  } catch {
+    $("output").textContent = "This file is not an image the browser can open.";
+  }
+}
+
+$("file").onchange = () => {
+  const file = $("file").files[0];
+  // Clear the input so that choosing the same file again still fires the event.
+  $("file").value = "";
+  if (file) loadImage(file);
+};
+
+// Drag and drop onto the canvas.
+canvas.ondragenter = canvas.ondragover = (e) => {
+  e.preventDefault();
+  canvas.classList.add("dragging");
+};
+canvas.ondragleave = () => canvas.classList.remove("dragging");
+canvas.ondrop = (e) => {
+  e.preventDefault();
+  canvas.classList.remove("dragging");
+  const file = [...e.dataTransfer.files].find((f) => f.type.startsWith("image/"));
+  if (file) loadImage(file);
+  else $("output").textContent = "Drop an image file.";
+};
+// Stop the browser from opening a file that is dropped outside the canvas.
+window.ondragover = window.ondrop = (e) => e.preventDefault();
+
+// Paste with Ctrl+V or Cmd+V. Both shortcuts fire the same paste event.
+document.onpaste = (e) => {
+  const item = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"));
+  const file = item?.getAsFile();
+  if (!file) return;
+  e.preventDefault();
+  loadImage(file);
+};
+
+$("recognize").onclick = async () => {
+  const current = controller = new AbortController();
+  $("recognize").disabled = true;
+  $("output").textContent = $("stats").textContent = "";
+
+  const started = performance.now();
+  const ms = () => Math.round(performance.now() - started);
+  let chunks = 0, first = null, finished = false;
+  const showStats = () => {
+    $("stats").textContent =
+      `Chunks: ${chunks} | First chunk: ${first ?? "-"} ms | Total: ${ms()} ms`;
+  };
+
+  try {
+    const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const res = await fetch("/recognize", {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: png,
+      signal: current.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    // EventSource cannot POST, so parse the SSE stream by hand.
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done || current.signal.aborted) break;
+      buffer += value;
+      const blocks = buffer.split("\n\n");
+      buffer = blocks.pop();
+      for (const block of blocks) {
+        const event = block.match(/^event: (.*)$/m)?.[1];
+        const raw = block.match(/^data: (.*)$/m)?.[1];
+        if (!event || !raw) continue;
+        const data = JSON.parse(raw);
+        if (event === "token") {
+          first ??= ms();
+          chunks += 1;
+          $("output").textContent += data.text;
+        } else {
+          finished = true;
+          if (event === "error") $("output").textContent += `\n${data.code}: ${data.message}`;
+        }
+        showStats();
+      }
+    }
+    if (!finished && !current.signal.aborted) throw new Error("The stream ended early.");
+  } catch (err) {
+    if (!current.signal.aborted) $("output").textContent += `\n${err.message}`;
+  } finally {
+    if (controller === current) $("recognize").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
