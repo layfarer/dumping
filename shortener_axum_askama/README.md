@@ -9,8 +9,6 @@ real web service is present, small enough to read in an afternoon, and covered b
 - **Protection:** per-IP **rate limiting** (governor), strict CSP, CSRF origin check
 - **Speed:** **moka** in-memory cache on the redirect path, **async click tracking** through a Tokio channel
 
-59 automated tests: unit (domain), integration (real SQLite), and end-to-end (real router).
-
 ---
 
 ## Quick start
