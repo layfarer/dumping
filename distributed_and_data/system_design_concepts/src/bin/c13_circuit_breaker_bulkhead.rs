@@ -4,7 +4,7 @@
 //!   * `Closed`   : bình thường, gọi dependency.
 //!   * `Open`     : sau nhiều lỗi liên tiếp -> từ chối ngay (fail fast), không gọi nữa,
 //!                  để dependency được nghỉ và để ta không treo thread chờ timeout.
-//!   * `HalfOpen` : sau 1 thời gian, cho thử 1 request; thành công -> Closed, lỗi -> Open lại.
+//!   * `HalfOpen` : sau 1 thời gian, cho thử 1 request. Thành công -> Closed, lỗi -> Open lại.
 //!
 //! **Bulkhead** (vách ngăn tàu): mỗi dependency chỉ được dùng tối đa K "slot"
 //! đồng thời. Dependency chậm có thể chiếm hết slot của MÌNH, nhưng không ăn
