@@ -1,5 +1,5 @@
 fn main() {
-    // Integer division truncates toward zero; remainder takes the dividend's sign
+    // Integer division truncates toward zero. Remainder takes the dividend's sign
     assert_eq!((-7 / 2, -7 % 2), (-3, -1));
 
     // Euclidean division keeps the remainder non-negative
@@ -17,7 +17,7 @@ fn main() {
     let (x, k) = (-7_i32, 1);
     assert_eq!((x + ((x >> 31) & ((1 << k) - 1))) >> k, -3);
 
-    // The only overflowing division; `/` panics here even in release
+    // The only overflowing division. `/` panics here even in release
     assert_eq!(i32::MIN.checked_div(-1), None);
 
     // Float to integer with `as`: truncates, saturates, and maps NaN to 0
