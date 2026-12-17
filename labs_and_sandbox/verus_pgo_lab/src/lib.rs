@@ -17,7 +17,7 @@ pub open spec fn step_spec(acc: u64, op: Op) -> u64 {
     match op {
         Op::Add(x) => ((acc + x) % 0x1_0000_0000_0000_0000) as u64,
         Op::Xor(x) => acc ^ x,
-        Op::Add(x) => acc & x,
+        Op::And(x) => acc & x,
         Op::Or(x) => acc | x,
         Op::Shr(n) => acc >> (n % 64),
     }
