@@ -15,9 +15,14 @@ const PARTITIONS: usize = 3;
 fn main() {
     // Chuỗi event theo thời gian thực (thứ tự gửi của producer).
     let events = [
-        ("alice", "tạo đơn"), ("bob", "tạo đơn"), ("alice", "thanh toán"),
-        ("carol", "tạo đơn"), ("bob", "thanh toán"), ("alice", "giao hàng"),
-        ("carol", "thanh toán"), ("bob", "giao hàng"),
+        ("alice", "tạo đơn"),
+        ("bob", "tạo đơn"),
+        ("alice", "thanh toán"),
+        ("carol", "tạo đơn"),
+        ("bob", "thanh toán"),
+        ("alice", "giao hàng"),
+        ("carol", "thanh toán"),
+        ("bob", "giao hàng"),
     ];
 
     // Producer: partition = hash(key) % P.
@@ -29,21 +34,34 @@ fn main() {
 
     banner("Nội dung từng partition (seq = thứ tự gửi toàn cục)");
     for (i, p) in parts.iter().enumerate() {
-        println!("partition {i}: {:?}", p.iter().map(|(s, u, a)| format!("#{s} {u}:{a}")).collect::<Vec<_>>());
+        println!(
+            "partition {i}: {:?}",
+            p.iter()
+                .map(|(s, u, a)| format!("#{s} {u}:{a}"))
+                .collect::<Vec<_>>()
+        );
     }
 
     banner("Consumer đọc xen kẽ các partition (round-robin)");
     let mut order = vec![];
     while parts.iter().any(|p| !p.is_empty()) {
         for p in parts.iter_mut() {
-            if let Some(e) = p.pop_front() { order.push(e); }
+            if let Some(e) = p.pop_front() {
+                order.push(e);
+            }
         }
     }
-    for (seq, u, a) in &order { println!("  #{seq} {u}: {a}"); }
+    for (seq, u, a) in &order {
+        println!("  #{seq} {u}: {a}");
+    }
 
     // Kiểm tra: với MỖI user, thứ tự seq có tăng dần không?
     let per_key_ok = ["alice", "bob", "carol"].iter().all(|u| {
-        let seqs: Vec<usize> = order.iter().filter(|(_, x, _)| x == u).map(|(s, _, _)| *s).collect();
+        let seqs: Vec<usize> = order
+            .iter()
+            .filter(|(_, x, _)| x == u)
+            .map(|(s, _, _)| *s)
+            .collect();
         seqs.windows(2).all(|w| w[0] < w[1])
     });
     let global_ok = order.windows(2).all(|w| w[0].0 < w[1].0);

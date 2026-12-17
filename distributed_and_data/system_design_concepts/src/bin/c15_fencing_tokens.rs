@@ -11,17 +11,29 @@
 
 use sysdesign::banner;
 
-struct LockService { next_token: u64 }
+struct LockService {
+    next_token: u64,
+}
 impl LockService {
-    fn acquire(&mut self) -> u64 { self.next_token += 1; self.next_token }
+    fn acquire(&mut self) -> u64 {
+        self.next_token += 1;
+        self.next_token
+    }
 }
 
 /// Storage không biết gì về lock, chỉ so sánh token.
-struct Storage { data: String, max_token_seen: u64, fencing: bool }
+struct Storage {
+    data: String,
+    max_token_seen: u64,
+    fencing: bool,
+}
 impl Storage {
     fn write(&mut self, who: &str, token: u64, value: &str) {
         if self.fencing && token < self.max_token_seen {
-            println!("  {who} (token {token}) bị TỪ CHỐI: đã thấy token {}", self.max_token_seen);
+            println!(
+                "  {who} (token {token}) bị TỪ CHỐI: đã thấy token {}",
+                self.max_token_seen
+            );
             return;
         }
         self.max_token_seen = self.max_token_seen.max(token);
@@ -32,11 +44,15 @@ impl Storage {
 
 fn scenario(fencing: bool) {
     let mut locks = LockService { next_token: 0 };
-    let mut st = Storage { data: String::new(), max_token_seen: 0, fencing };
+    let mut st = Storage {
+        data: String::new(),
+        max_token_seen: 0,
+        fencing,
+    };
 
-    let token_a = locks.acquire();          // A lấy lock, token = 1
+    let token_a = locks.acquire(); // A lấy lock, token = 1
     // ... A bị pause dài, lease hết hạn ...
-    let token_b = locks.acquire();          // B lấy lock, token = 2
+    let token_b = locks.acquire(); // B lấy lock, token = 2
     st.write("B", token_b, "dữ liệu đúng của B");
     // A tỉnh dậy, vẫn tưởng mình là leader:
     st.write("A", token_a, "dữ liệu CŨ của A");
@@ -48,6 +64,10 @@ fn main() {
     scenario(false);
     banner("Có fencing token");
     scenario(true);
-    println!("\nKhông thể chỉ dựa vào việc 'client tự kiểm tra lock còn hạn' vì kiểm tra và ghi không atomic.");
-    println!("Token phải được kiểm tra ở phía TÀI NGUYÊN (storage) – nơi duy nhất có quyền quyết định cuối.");
+    println!(
+        "\nKhông thể chỉ dựa vào việc 'client tự kiểm tra lock còn hạn' vì kiểm tra và ghi không atomic."
+    );
+    println!(
+        "Token phải được kiểm tra ở phía TÀI NGUYÊN (storage) – nơi duy nhất có quyền quyết định cuối."
+    );
 }

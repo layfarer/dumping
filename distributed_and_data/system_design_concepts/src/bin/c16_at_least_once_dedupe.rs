@@ -11,9 +11,12 @@
 //! Mô phỏng: consumer xử lý message nhưng ack bị mất => broker gửi lại.
 
 use std::collections::HashSet;
-use sysdesign::{banner, Rng};
+use sysdesign::{Rng, banner};
 
-struct Message { id: u64, amount: i64 }
+struct Message {
+    id: u64,
+    amount: i64,
+}
 
 /// Broker gửi mỗi message cho tới khi nhận được ack. Ack bị mất với xác suất 50%.
 fn deliver_all(msgs: &[Message], rng: &mut Rng, mut consume: impl FnMut(&Message)) -> usize {
@@ -21,8 +24,10 @@ fn deliver_all(msgs: &[Message], rng: &mut Rng, mut consume: impl FnMut(&Message
     for m in msgs {
         loop {
             deliveries += 1;
-            consume(m);                  // consumer đã xử lý xong...
-            if !rng.chance(0.5) { break; } // ...nhưng ack có thể thất lạc -> broker gửi lại
+            consume(m); // consumer đã xử lý xong...
+            if !rng.chance(0.5) {
+                break;
+            } // ...nhưng ack có thể thất lạc -> broker gửi lại
         }
     }
     deliveries
@@ -41,7 +46,9 @@ fn main() {
     let mut seen: HashSet<u64> = HashSet::new();
     let d = deliver_all(&msgs, &mut Rng::new(5), |m| {
         // `insert` trả về false nếu id đã có => bỏ qua bản trùng.
-        if seen.insert(m.id) { balance += m.amount; }
+        if seen.insert(m.id) {
+            balance += m.amount;
+        }
     });
     println!("5 message, {d} lần giao. Số dư = {balance}  <- đúng 500, hiệu ứng chỉ 1 lần.");
 
