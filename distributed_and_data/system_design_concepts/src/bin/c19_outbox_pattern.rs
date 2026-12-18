@@ -28,16 +28,23 @@ impl Db {
 }
 
 #[derive(Default)]
-struct Broker { events: Vec<u32> }
+struct Broker {
+    events: Vec<u32>,
+}
 
 fn main() {
     banner("Dual write ngây thơ: crash giữa 2 bước");
     let mut db = Db::default();
     let mut broker = Broker::default();
-    db.orders.push(1);                    // bước 1: lưu DB xong
-    let crashed = true;                   // 💥 process chết ở đây
-    if !crashed { broker.events.push(1); } // bước 2: không bao giờ chạy
-    println!("DB có đơn {:?}, broker có event {:?}  <- đơn tồn tại nhưng KHÔNG ai biết!", db.orders, broker.events);
+    db.orders.push(1); // bước 1: lưu DB xong
+    let crashed = true; // 💥 process chết ở đây
+    if !crashed {
+        broker.events.push(1);
+    } // bước 2: không bao giờ chạy
+    println!(
+        "DB có đơn {:?}, broker có event {:?}  <- đơn tồn tại nhưng KHÔNG ai biết!",
+        db.orders, broker.events
+    );
 
     banner("Outbox: ghi order + outbox trong 1 transaction");
     let mut db = Db::default();
@@ -46,18 +53,32 @@ fn main() {
         tx.orders.push(1);
         tx.outbox.push((1, false)); // ghi ý định phát event cùng lúc với dữ liệu nghiệp vụ
     });
-    println!("Sau transaction: orders={:?}, outbox={:?}", db.orders, db.outbox);
+    println!(
+        "Sau transaction: orders={:?}, outbox={:?}",
+        db.orders, db.outbox
+    );
 
     // Relay lần 1: publish xong nhưng crash TRƯỚC khi đánh dấu đã gửi.
     for (id, sent) in db.outbox.iter() {
-        if !*sent { broker.events.push(*id); }
+        if !*sent {
+            broker.events.push(*id);
+        }
     }
-    println!("Relay publish rồi crash trước khi mark => broker: {:?}, outbox vẫn chưa mark", broker.events);
+    println!(
+        "Relay publish rồi crash trước khi mark => broker: {:?}, outbox vẫn chưa mark",
+        broker.events
+    );
 
     // Relay khởi động lại: thấy bản ghi chưa mark => gửi lại (trùng!) rồi mark.
     for entry in db.outbox.iter_mut() {
-        if !entry.1 { broker.events.push(entry.0); entry.1 = true; }
+        if !entry.1 {
+            broker.events.push(entry.0);
+            entry.1 = true;
+        }
     }
-    println!("Relay chạy lại => broker: {:?}  <- không mất event, nhưng có thể TRÙNG", broker.events);
+    println!(
+        "Relay chạy lại => broker: {:?}  <- không mất event, nhưng có thể TRÙNG",
+        broker.events
+    );
     println!("=> at-least-once; consumer phải idempotent (dedupe theo order_id).");
 }

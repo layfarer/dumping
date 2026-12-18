@@ -12,7 +12,11 @@ use sysdesign::banner;
 
 /// Xử lý message: chuỗi "BAD" luôn thất bại (poison).
 fn process(msg: &str) -> Result<(), String> {
-    if msg == "BAD" { Err("không parse được".into()) } else { Ok(()) }
+    if msg == "BAD" {
+        Err("không parse được".into())
+    } else {
+        Ok(())
+    }
 }
 
 fn main() {
@@ -24,12 +28,19 @@ fn main() {
     let mut steps = 0;
     while let Some(m) = q.front().copied() {
         steps += 1;
-        if steps > 5 { // chặn vòng lặp vô tận trong demo
-            println!("... đã thử {steps} lần mà vẫn kẹt ở '{m}'. Còn {} message chưa được đụng tới!", q.len() - 1);
+        if steps > 5 {
+            // chặn vòng lặp vô tận trong demo
+            println!(
+                "... đã thử {steps} lần mà vẫn kẹt ở '{m}'. Còn {} message chưa được đụng tới!",
+                q.len() - 1
+            );
             break;
         }
         match process(m) {
-            Ok(()) => { processed.push(m); q.pop_front(); }
+            Ok(()) => {
+                processed.push(m);
+                q.pop_front();
+            }
             Err(e) => println!("lỗi '{m}': {e} -> retry"),
         }
     }
@@ -44,7 +55,10 @@ fn main() {
         loop {
             attempt += 1;
             match process(m) {
-                Ok(()) => { processed.push(m); break; }
+                Ok(()) => {
+                    processed.push(m);
+                    break;
+                }
                 Err(e) if attempt >= max_attempts => {
                     println!("'{m}' lỗi {attempt} lần ({e}) -> chuyển vào DLQ");
                     dlq.push((m, e));
@@ -56,5 +70,7 @@ fn main() {
     }
     println!("Đã xử lý: {processed:?}");
     println!("DLQ     : {dlq:?}");
-    println!("\nBước tiếp theo trong thực tế: alert khi DLQ > 0, sửa bug rồi replay lại message từ DLQ.");
+    println!(
+        "\nBước tiếp theo trong thực tế: alert khi DLQ > 0, sửa bug rồi replay lại message từ DLQ."
+    );
 }
