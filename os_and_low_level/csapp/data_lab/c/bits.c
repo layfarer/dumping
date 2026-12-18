@@ -4,7 +4,7 @@
  * <Please put your name and userid here>
  *
  * bits.c - Source file with your solutions to the Lab.
- *          This is the file you will hand in to your instructor.
+*          This is the file you will hand in to your instructor.
  *
  * WARNING: Do not include the <stdio.h> header; it confuses the dlc
  * compiler. You can still use printf for debugging without including
@@ -141,8 +141,9 @@ NOTES:
  *   Max ops: 14
  *   Rating: 1
  */
-int bitXor(int x, int y) { 
-    return ~x & y;
+int bitXor(int x, int y) {
+  // De Morgan: (x & ~y) | (~x & y) (XOR)
+  return ~(~(x & ~y) & ~(~x & y));
 }
 /*
  * tmin - return minimum two's complement integer
@@ -153,13 +154,15 @@ int bitXor(int x, int y) {
 int tmin(void) { return 1 << 31; }
 // 2
 /*
- * isTmax - returns 1 if x is the maximum, two's complement number,
- *     and 0 otherwise
- *   Legal ops: ! ~ & ^ | +
- *   Max ops: 10
- *   Rating: 1
+ * isTmax - returns 1 if x is the maximum, two's complement number, and 0
+ * otherwise Legal ops: ! ~ & ^ | + Max ops: 10 Rating: 1
  */
-int isTmax(int x) { return x == int::Max }
+int isTmax(int x) {
+  /* for Tmax, x + 1 == Tmin and ~Tmin == Tmax, so ~(x + 1) == x.
+     x = -1 also satisfies this, so exclude the case x + 1 == 0 */
+  int y = x + 1;
+  return !(~y ^ x) & !!y;
+}
 /*
  * allOddBits - return 1 if all odd-numbered bits in word set to 1
  *   where bits are numbered from 0 (least significant) to 31 (most significant)
@@ -168,16 +171,12 @@ int isTmax(int x) { return x == int::Max }
  *   Max ops: 12
  *   Rating: 2
  */
-int allOddBits(int x) { 
-    for (int i = 0; i < 32; i++) {
-        if ((i & 1) == 1) {
-         continue;
-        }
-        if ((x & 1 << i) == 0) {
-            return 0;
-        }
-    }
-    return 1;
+int allOddBits(int x) {
+  // Build mask 0xAAAAAAAA from the 8-bit constant, then check x covers is
+  int a = 0xAA;
+  int mask = a | (a << 8);
+  mask = mask | (mask << 16);
+  return !((x & mask) ^ mask);
 }
 /*
  * negate - return -x
@@ -191,12 +190,13 @@ int negate(int x) { return ~x + 1; }
 /*
  * isAsciiDigit - return 1 if 0x30 <= x <= 0x39 (ASCII codes for characters '0'
  * to '9') Example: isAsciiDigit(0x35) = 1. isAsciiDigit(0x3a) = 0.
- *            isAsciiDigit(0x05) = 0.
- *   Legal ops: ! ~ & ^ | + << >>
- *   Max ops: 15
- *   Rating: 3
+ * isAsciiDigit(0x05) = 0. Legal ops: ! ~ & ^ | + << >> Max ops: 15 Rating: 3
  */
-int isAsciiDigit(int x) { return 0x30 <= x && x <= 0x39; }
+int isAsciiDigit(int x) {
+  /* High part must be 3, and the low nibble must be <= 9,
+      i.e. adding 6 must not carry out the nibble */
+  return !((x >> 4) ^ 3) & !(((x & 0xF) + 6) >> 4);
+}
 /*
  * conditional - same as x ? y : z
  *   Example: conditional(2,4,5) = 4
@@ -204,9 +204,10 @@ int isAsciiDigit(int x) { return 0x30 <= x && x <= 0x39; }
  *   Max ops: 16
  *   Rating: 3
  */
-int conditional(int x, int y, int z) { 
-    int res = y ^ z;
-    return (x && res ^ z) || (~x && res ^ y);
+int conditional(int x, int y, int z) {
+  // mask = all ones if x != 0, else all zeros
+  int mask = ~(!!x) + 1;
+  return (mask & y) | (~mask & z);
 }
 /*
  * isLessOrEqual - if x <= y  then return 1, else return 0
@@ -215,17 +216,25 @@ int conditional(int x, int y, int z) {
  *   Max ops: 24
  *   Rating: 3
  */
-int isLessOrEqual(int x, int y) { return 2; }
+int isLessOrEqual(int x, int y) {
+  int sx = (x >> 31) & 1;
+  int sy = (y >> 31) & 1;
+  int diffSign = sx ^ sy;
+  int xNegYPos = diffSign & sx; // different signs and x < 0 -> x < y
+  int diff = y + ~x + 1;        // y - x, safe only when signs match
+  int nonNeg = !(diff >> 31);   // y - x >= 0
+  return xNegYPos | (!diffSign & nonNeg);
+}
 // 4
 /*
- * logicalNeg - implement the ! operator, using all of
- *              the legal operators except !
- *   Examples: logicalNeg(3) = 0, logicalNeg(0) = 1
- *   Legal ops: ~ & ^ | + << >>
- *   Max ops: 12
- *   Rating: 4
+ * logicalNeg - implement the ! operator, using all of the legal operators
+ * except ! Examples: logicalNeg(3) = 0, logicalNeg(0) = 1 Legal ops: ~ & ^ | +
+ * << >> Max ops: 12 Rating: 4
  */
-int logicalNeg(int x) { return 2; }
+int logicalNeg(int x) {
+  // for x != 0, either x or -x has the sign bit set (also true for Tmin)
+  return ((x | (~x + 1)) >> 31) + 1;
+}
 /* howManyBits - return the minimum number of bits required to represent x in
  *             two's complement
  *  Examples: howManyBits(12) = 5
@@ -238,7 +247,23 @@ int logicalNeg(int x) { return 2; }
  *  Max ops: 90
  *  Rating: 4
  */
-int howManyBits(int x) { return 0; }
+int howManyBits(int x) {
+  // Flip negatives so we only look for the highest set bit, then
+  // binary search for its position and add 1 for the sign bit
+  int b16, b8, b4, b2, b1;
+  x = x ^ (x >> 31);
+  b16 = !!(x >> 16) << 4;
+  x = x >> b16;
+  b8 = !!(x >> 8) << 3;
+  x = x >> b8;
+  b4 = !!(x >> 4) << 2;
+  x = x >> b4;
+  b2 = !!(x >> 2) << 1;
+  x = x >> b2;
+  b1 = !!(x >> 1);
+  x = x >> b1;
+  return b16 + b8 + b4 + b2 + b1 + x + 1;
+}
 // float
 /*
  * floatScale2 - Return bit-level equivalent of expression 2*f for
@@ -251,7 +276,18 @@ int howManyBits(int x) { return 0; }
  *   Max ops: 30
  *   Rating: 4
  */
-unsigned floatScale2(unsigned uf) { return 2; }
+unsigned floatScale2(unsigned uf) {
+  unsigned sign = uf & 0x80000000;
+  unsigned exp = (uf >> 23) & 0xFF;
+  unsigned frac = uf & 0x7FFFFF;
+  if (exp == 0xFF)
+    return uf; // Nan or Inf
+  if (exp == 0)
+    return sign | (frac << 1); // denormalized: shift frac
+  if (exp == 0xFE)
+    return sign | 0x7F800000; // overflow to inf
+  return sign | ((exp + 1) << 23) | frac;
+}
 /*
  * floatFloat2Int - Return bit-level equivalent of expression (int) f
  *   for floating point argument f.
@@ -264,7 +300,23 @@ unsigned floatScale2(unsigned uf) { return 2; }
  *   Max ops: 30
  *   Rating: 4
  */
-int floatFloat2Int(unsigned uf) { return 2; }
+int floatFloat2Int(unsigned uf) {
+  int exp = (uf >> 23) & 0xFF;
+  int frac = (uf & 0x7FFFFF) | 0x800000; /* restore the implicit 1 */
+  int result;
+  exp = exp - 127;
+  if (exp < 0)
+    return 0; /* |f| < 1 */
+  if (exp >= 31)
+    return 0x80000000u; /* out of range, Inf, NaN */
+  if (exp > 23)
+    result = frac << (exp - 23);
+  else
+    result = frac >> (23 - exp); /* shifting truncates toward 0 */
+  if (uf >> 31)
+    return -result;
+  return result;
+}
 /*
  * floatPower2 - Return bit-level equivalent of the expression 2.0^x
  *   (2.0 raised to the power x) for any 32-bit integer x.
@@ -278,4 +330,13 @@ int floatFloat2Int(unsigned uf) { return 2; }
  *   Max ops: 30
  *   Rating: 4
  */
-unsigned floatPower2(int x) { return 2; }
+unsigned floatPower2(int x) {
+  unsigned e = x + 127;
+  if (x < -149)
+    return 0; // below the smallest denorm
+  if (x < -126)
+    return 1u << (x + 149); // denorm: a single frac bit
+  if (x <= 127)
+    return e << 23;  // exp only, frac = 0
+  return 0x7F800000; // +INF
+}
