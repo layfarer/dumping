@@ -1,0 +1,65 @@
+# Object files
+*.o
+*.obj
+*.ko
+*.elf
+
+# Static/dynamic libraries
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*dll
+
+# Executables
+*.exe
+*.out
+*.app
+a.out
+
+# Precompiled headers
+*.gch
+*.pch
+
+# Dependency files
+*.d
+
+
+# Debug symbols
+*.dSYM/
+*.pdb
+
+# Build dir
+build/
+out/
+obj/
+
+# Asm / preprocessed output
+*.s
+*.i
+
+# Linker/map files
+*.map
+*.lst
+
+# Core dumps
+core
+core.*
+vgcore.*
+
+# Profiling / coverage
+*.gcda
+*.gcno
+*.gcov
+gmon.out
+perf.data*
+callgrind.out.*
+
+# Sanitizer / debugger logs
+*.log
+
+# Editor / LSP
+.cache/
+compile_commands.json
+.clangd/
