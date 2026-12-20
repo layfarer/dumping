@@ -1,0 +1,35 @@
+# phase_4
+..+41:  read exactly 2 decimals
+        x in 0..14
++46..+60: rdx = 14, rsi = 0, rdi = x -> func4(x, 0, 14)
++65, +67: func4 return 0
++69: cmpl 0, y
+-> y = 0
+
+
+# func4
++4:     rax = rdx = 14
++6:     rax -= rsi -> rax = 14
++8:     rcx = rax = 14
++10:    rcx >>= 31 (logical shift right. extract sign. 0 do rcx > 0)
++13:    rax += rcx (14 + 0 = 14)
++15:    rax >>= 1 (arithmetic shift right, rax > 0 -> fill 0. rax = 7)
++17:    rcx = rax + rsi = 7 + 0 = 7
++20:    cmp -> rcx: 7 and rdi: x
+
++22: if mid <= x:
+    +36: rax = 0
+    +41: rcx: 7, rdi: x
++43: if mid >= x: (which means mid == x)
+        return;
+     else: (mid < x)
+         +45: rsi = rcx + 1 (7 + 1 = 8)
+         func4(x, 8, 14)
+
+mid > x:
+    +24 rdx = rcx - 1 (7 - 1 = 6)
+    +27 func4(x, 0, 6)
+
++32: rax *= 2
++34: return
++53: rax = 2 * rax + 1
