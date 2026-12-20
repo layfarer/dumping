@@ -1,2 +1,3 @@
 [package]
 name = "cache_lab"
+edition = "2024"
