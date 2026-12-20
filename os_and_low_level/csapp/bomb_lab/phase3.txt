@@ -1,0 +1,23 @@
+... -> +34:    read at least 2 inputs from sscanf
+x: rsp + 8
+y: rsp + 12
+
+deduction -> sscanf (+24) need input > 1 and write to eax
+
++39: cmpl $0x7, rdx
++44: jump if above to phase_3 + 106 -> explode_bomb
+
+-> deduction: ja (unsigned) when CF = 0 and ZF = 0, CF is already 0, so ZF must be != 0 -> %dl < $0x7
+-> x in 0..7
+
++46: copy x to eax
++50: indirect jump through jumptable:
+address: 0x402470 + 8 * x
+
+(gdb) x/8gx 0x402470
+0x402470:	0x0000000000400f7c	0x0000000000400fb9
+0x402480:	0x0000000000400f83	0x0000000000400f8a
+0x402490:	0x0000000000400f91	0x0000000000400f98
+0x4024a0:	0x0000000000400f9f	0x0000000000400fa6
+
++123: compare y with that x
