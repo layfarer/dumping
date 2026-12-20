@@ -1,0 +1,34 @@
+# phase_2
++2:     %rsp - 0x28
++6:     mov %rsp -> %rsi    #%rsp - 0x28 -> %rsi
++9:     call read_six_numbers
++34:    a[1] = 2, a[0] = 1
+a[0] = 1
+%rbx = &a[1]
+%rbp = &a[6]
++41:    %rbx = &a[2]
++45:    cmp %rbp (end of array) to %rbx (current index)
++48:    jne (if not end of array) -> jump to +27
+rules:  next number is double previous number
+
+
+# read_six_numbers
+
+%rsi la address 2nd argument, o day la base cua array &a[0]
+
++4:     mov     %rsi -> %rdx (copy value &a[0] to %rdx)
++7:     lea     0x4 + &a[0]  -> %rcx (4 bytes + base -> &a[1])
++11:    lea     0x14 + &a[0] -> %rax (20 bytes + base -> &a[5])
++15:    mov     %rax (&a[5]) -> %rsp + 0x8
++20:    lea     %rsi + 16 bytes -> %rax (&a[4])
++24:    mov     %rax (&a[4]) -> (%rsp)
++28:    lea     12bytes + %rsi -> %r9 (&a[3])
++32:    lea     8bytes + %rsi  -> %r8 (&a[2])
+
+3   rdx         rsi             a[0]
+4   rcx         rsi + 0x4       a[1]
+5   r8          rsi + 0x8       a[2]
+6   r9          rsi + 0xc       a[3]
+7   (%rsp)      rsi + 0x10      a[4]
+8   0x8(%rsp)   rsi + 0x14      a[5]
+
