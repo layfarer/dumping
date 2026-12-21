@@ -1,5 +1,7 @@
 // Compile with: cargo rustc --release --lib -- --emit asm -C llvm-args=-x86-asm-syntax=att
 // Output: target/release/deps/*.s
+//
+// Note: rust asm!() emits Intel syntax asm.
 
 /// x*3 + y. Expect `leaq (%rdi,%rdi,2), %rax` then `addq %rsi, %rax` then `retq`.
 #[unsafe(no_mangle)]

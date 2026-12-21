@@ -6,11 +6,11 @@ fn lea_calc(x: u64, y: u64) -> u64 {
     let r: u64;
     unsafe {
         asm!(
-                "lea {r}, [{x} + {y}*4 + 7]",
-                r = out(reg) r,
-                x = in(reg) x,
-                y = in(reg) y,
-                options(pure, nomem, nostack),
+            "lea {r}, [{x} + {y}*4 + 7]",
+            r = out(reg) r,
+            x = in(reg) x,
+            y = in(reg) y,
+            options(pure, nomem, nostack),
         );
     }
     r
