@@ -98,6 +98,34 @@ fn demo_alarm() -> nix::Result<()> {
         SigSet::empty(),
     );
     unsafe { sigaction(Signal::SIGALRM, &action) }?;
+
+    // Block SIGALRM so it cannot arrive between the check and the sleep.
+    let mut mask = SigSet::empty();
+    mask.add(Signal::SIGALRM);
+    let mut prev = SigSet::empty();
+    sigprocmask(SigmaskHow::SIG_BLOCK, Some(&mask), Some(&mut prev))?;
+
+    alarm::set(1);
+    println!("[alarm] waiting 1 second");
+    while !GOT_ALARM.load(Ordering::Relaxed) {
+        // SAFETY: `prev` is a valid signal set.
+        // Atomically installs `prev` and sleeps until a handler has run.
+        unsafe { nix::libc::sigsuspend(prev.as_ref()) };
+    }
+    sigprocmask(SigmaskHow::SIG_SETMASK, Some(&prev), None)?;
+    println!("[alarm] got SIGALRM");
+    Ok(())
 }
 
-fn main() {}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // write(2) goes straight to the kernel, with no user-space buffer.
+    let msg = format!("[write] pid = {}\n", getpid());
+    write(io::stdout(), msg.as_bytes())?;
+
+    demo_exec()?;
+    demo_exec_std()?;
+    demo_kill()?;
+    demo_kill_std()?;
+    demo_alarm()?;
+    Ok(())
+}
