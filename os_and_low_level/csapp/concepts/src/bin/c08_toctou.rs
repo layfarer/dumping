@@ -10,7 +10,7 @@ fn create_config_racy(path: &Path, data: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
-/// Bug: check and create happen in one atomic syscall (O_CREAT | O_EXCL on Unix).
+/// Fix: check and create happen in one atomic syscall (O_CREAT | O_EXCL on Unix).
 fn create_config(path: &Path, data: &[u8]) -> io::Result<()> {
     OpenOptions::new()
         .write(true)
