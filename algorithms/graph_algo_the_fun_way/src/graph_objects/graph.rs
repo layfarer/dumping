@@ -1,76 +1,75 @@
 use super::{edge::Edge, node::Node};
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NodeOutOfRange(pub u32);
+
+impl std::fmt::Display for NodeOutOfRange {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "node index {} is out of range", self.0)
+    }
+}
+
+impl std::error::Error for NodeOutOfRange {}
+
+#[derive(Debug, Clone)]
 pub struct Graph<W> {
     nodes: Vec<Node<W>>,
-    num_nodes: u32,
     undirected: bool,
 }
 
-impl<W: Copy + PartialOrd> Graph<W> {
+impl<W> Graph<W> {
+    #[must_use]
     pub fn new(num_nodes: u32, undirected: bool) -> Self {
         let nodes = (0..num_nodes).map(|idx| Node::new(idx, None)).collect();
-
-        Self {
-            nodes,
-            num_nodes,
-            undirected,
-        }
+        Self { nodes, undirected }
     }
 
-    pub fn get_edge(&self, from: i32, to: i32) -> Option<&Edge<W>> {
-        if !self.valid_input(from, to) {
-            return None;
-        }
-        self.nodes[from as usize].get_edge(to as u32)
+    #[must_use]
+    pub fn num_nodes(&self) -> usize {
+        self.nodes.len()
     }
 
-    pub fn is_edge(&self, from: i32, to: i32) -> bool {
-        self.get_edge(from, to).is_some()
+    #[must_use]
+    pub fn edge(&self, from: u32, to: u32) -> Option<&Edge<W>> {
+        self.nodes.get(from as usize)?.edge(to)
     }
 
-    pub fn make_edge_list(&self) -> Vec<&Edge<W>> {
-        self.nodes.iter().flat_map(|n| n.get_edge_list()).collect()
+    #[must_use]
+    pub fn contains_edge(&self, from: u32, to: u32) -> bool {
+        self.edge(from, to).is_some()
     }
 
-    pub fn insert_edge(&mut self, from: i32, to: i32, weight: W) {
-        if !self.valid_input(from, to) {
-            return;
-        }
+    pub fn edges(&self) -> impl Iterator<Item = &Edge<W>> {
+        self.nodes.iter().flat_map(Node::edges)
+    }
 
-        self.nodes[from as usize].add_edge(to as u32, weight);
+    pub fn insert_edge(&mut self, from: u32, to: u32, weight: W) -> Result<(), NodeOutOfRange>
+    where
+        W: Clone,
+    {
+        self.check_node(from)?;
+        self.check_node(to)?;
+
         if self.undirected {
-            self.nodes[to as usize].add_edge(from as u32, weight);
+            self.nodes[to as usize].add_edge(from, weight.clone());
         }
+        self.nodes[from as usize].add_edge(to, weight);
+        Ok(())
     }
 
-    pub fn remove_edge(&mut self, from: i32, to: i32) {
-        if !self.valid_input(from, to) {
-            return;
-        }
-        self.nodes[from as usize].remove_edge(to as u32);
+    pub fn remove_edge(&mut self, from: u32, to: u32) -> Option<Edge<W>> {
+        let removed = self.nodes.get_mut(from as usize)?.remove_edge(to)?;
         if self.undirected {
-            self.nodes[to as usize].remove_edge(from as u32);
+            self.nodes[to as usize].remove_edge(from);
         }
+        Some(removed)
     }
 
-    pub fn copy_graph(&self) -> Self {
-        let nodes = self.nodes.iter().map(Node::deep_copy).collect();
-
-        Self {
-            nodes,
-            num_nodes: self.num_nodes,
-            undirected: self.undirected,
+    fn check_node(&self, idx: u32) -> Result<(), NodeOutOfRange> {
+        if (idx as usize) < self.nodes.len() {
+            Ok(())
+        } else {
+            Err(NodeOutOfRange(idx))
         }
-    }
-
-    // ================================================================
-    // helpers
-    // ================================================================
-    fn valid_input(&self, from: i32, to: i32) -> bool {
-        if from < 0 || from >= self.num_nodes as i32 || to < 0 || to >= self.num_nodes as i32 {
-            return false;
-        }
-        true
     }
 }
