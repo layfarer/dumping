@@ -35,7 +35,7 @@ impl<W> Node<W> {
     }
 
     #[must_use]
-    pub fn get_edge(&self, neighbor: u32) -> Option<&Edge<W>> {
+    pub fn edge(&self, neighbor: u32) -> Option<&Edge<W>> {
         self.edges.get(&neighbor)
     }
 
@@ -48,15 +48,15 @@ impl<W> Node<W> {
         self.edges.remove(&neighbor)
     }
 
-    pub fn get_edge_list(&self) -> impl ExactSizeIterator<Item = &Edge<W>> {
+    pub fn edges(&self) -> impl ExactSizeIterator<Item = &Edge<W>> {
         self.edges.values()
     }
 
     #[must_use]
-    pub fn get_sorted_edge_list(&self) -> Vec<&Edge<W>> 
+    pub fn sorted_edges(&self) -> Vec<&Edge<W>> 
     where W: Ord,
     {
-        let mut res: Vec<_> = self.edges.values().collect();
+        let mut res: Vec<_> = self.edges().collect();
         res.sort_unstable();
         res
     }
