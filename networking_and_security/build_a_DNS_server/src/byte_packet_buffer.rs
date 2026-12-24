@@ -24,25 +24,25 @@ impl BytePacketBuffer {
         self.pos
     }
 
-    fn step(&mut self, steps: usize) {
-        self.pos += steps;
-    }
-
-    fn seek(&mut self, pos: usize) {
+    pub fn seek(&mut self, pos: usize) {
         self.pos = pos;
     }
 
-    fn read(&mut self) -> io::Result<u8> {
+    pub fn read(&mut self) -> io::Result<u8> {
         let res = self.get(self.pos)?;
         self.pos += 1;
         Ok(res)
     }
 
-    fn get(&mut self, pos: usize) -> io::Result<u8> {
+    pub fn step(&mut self, steps: usize) {
+        self.pos += steps;
+    }
+
+    pub fn get(&mut self, pos: usize) -> io::Result<u8> {
         self.buf.get(pos).copied().ok_or_else(eof)
     }
 
-    fn get_range(&mut self, start: usize, len: usize) -> io::Result<&[u8]> {
+    pub fn get_range(&mut self, start: usize, len: usize) -> io::Result<&[u8]> {
         start
             .checked_add(len)
             .and_then(|end| self.buf.get(start..end))
@@ -62,7 +62,7 @@ impl BytePacketBuffer {
         ]))
     }
 
-    fn read_qname(&mut self, outstr: &mut String) -> io::Result<()> {
+    pub fn read_qname(&mut self, outstr: &mut String) -> io::Result<()> {
         let mut pos = self.pos();
 
         let mut jumped = false;
