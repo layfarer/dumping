@@ -1,6 +1,6 @@
 use super::graph::NodeOutOfRange;
 
-pub const INF: f32 = f32::MAX;
+pub const INF: f32 = f32::INFINITY;
 
 #[derive(Debug, Clone)]
 struct GraphMatrix {
