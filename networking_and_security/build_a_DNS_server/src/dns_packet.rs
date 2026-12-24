@@ -1,4 +1,4 @@
-use std::{fs::read, io::Result};
+use std::io::Result;
 
 use crate::{
     byte_packet_buffer::BytePacketBuffer, dns_header::DnsHeader, dns_question::DnsQuestion,
