@@ -2,14 +2,15 @@ use std::collections::HashMap;
 
 use super::edge::Edge;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Node<W> {
     idx: u32,
     edges: HashMap<u32, Edge<W>>, // destination index -> Edge
     label: Option<i32>,
 }
 
-impl<W: Copy + PartialOrd> Node<W> {
+impl<W> Node<W> {
+    #[must_use]
     pub fn new(idx: u32, label: Option<i32>) -> Self {
         Self {
             idx,
@@ -18,39 +19,45 @@ impl<W: Copy + PartialOrd> Node<W> {
         }
     }
 
+    #[must_use]
+    pub const fn idx(&self) -> u32 {
+        self.idx
+    }
+
+    #[must_use]
+    pub const fn label(&self) -> Option<i32> {
+        self.label
+    }
+
+    #[must_use]
     pub fn num_edges(&self) -> usize {
         self.edges.len()
     }
 
+    #[must_use]
     pub fn get_edge(&self, neighbor: u32) -> Option<&Edge<W>> {
         self.edges.get(&neighbor)
     }
 
-    pub fn add_edge(&mut self, neighbor: u32, weight: W) {
+    pub fn add_edge(&mut self, neighbor: u32, weight: W) -> Option<Edge<W>> {
         let new_edge = Edge::new(self.idx, neighbor, weight);
-        self.edges.insert(neighbor, new_edge);
+        self.edges.insert(neighbor, new_edge)
     }
 
-    pub fn remove_edge(&mut self, neighbor: u32) {
-        self.edges.remove(&neighbor);
+    pub fn remove_edge(&mut self, neighbor: u32) -> Option<Edge<W>> {
+        self.edges.remove(&neighbor)
     }
 
-    pub fn get_edge_list(&self) -> Vec<&Edge<W>> {
-        self.edges.values().collect()
+    pub fn get_edge_list(&self) -> impl ExactSizeIterator<Item = &Edge<W>> {
+        self.edges.values()
     }
 
-    pub fn get_sorted_edge_list(&self) -> Vec<&Edge<W>> {
-        let mut res: Vec<&Edge<W>> = self.edges.values().collect();
+    #[must_use]
+    pub fn get_sorted_edge_list(&self) -> Vec<&Edge<W>> 
+    where W: Ord,
+    {
+        let mut res: Vec<_> = self.edges.values().collect();
         res.sort_unstable();
         res
-    }
-
-    pub fn deep_copy(&self) -> Self {
-        let edges = self.edges.iter().map(|(&k, &e)| (k, e)).collect();
-        Self {
-            idx: self.idx,
-            edges,
-            label: self.label,
-        }
     }
 }
