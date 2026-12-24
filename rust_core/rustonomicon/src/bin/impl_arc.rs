@@ -61,9 +61,10 @@ impl<T> Drop for Arc<T> {
             return;
         }
         atomic::fence(Ordering::Acquire);
-        unsafe { let _ = Box::from_raw(self.ptr.as_ptr()); }
+        unsafe {
+            drop(Box::from_raw(self.ptr.as_ptr()));
+        }
     }
 }
 
 fn main() {}
-
