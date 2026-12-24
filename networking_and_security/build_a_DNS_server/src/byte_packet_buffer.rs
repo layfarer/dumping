@@ -49,11 +49,11 @@ impl BytePacketBuffer {
             .ok_or_else(eof)
     }
 
-    fn read_u16(&mut self) -> io::Result<u16> {
+    pub fn read_u16(&mut self) -> io::Result<u16> {
         Ok(u16::from_be_bytes([self.read()?, self.read()?]))
     }
 
-    fn read_u32(&mut self) -> io::Result<u32> {
+    pub fn read_u32(&mut self) -> io::Result<u32> {
         Ok(u32::from_be_bytes([
             self.read()?,
             self.read()?,
