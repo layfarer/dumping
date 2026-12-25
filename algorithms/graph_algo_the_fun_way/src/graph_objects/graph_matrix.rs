@@ -1,4 +1,5 @@
 use super::graph::NodeOutOfRange;
+use super::node::NodeId;
 
 pub const INF: f32 = f32::INFINITY;
 
@@ -11,11 +12,12 @@ struct GraphMatrix {
 
 impl GraphMatrix {
     #[must_use]
-    pub fn new(num_nodes: u32, undirected: bool) -> Self {
-        let n = num_nodes as usize;
-        let len = n.checked_mul(n).expect("adjacency matrix too large");
+    pub fn new(num_nodes: usize, undirected: bool) -> Self {
+        let len = num_nodes
+            .checked_mul(num_nodes)
+            .expect("adjacency matrix too large");
         Self {
-            num_nodes: n,
+            num_nodes,
             undirected,
             weights: vec![INF; len],
         }
@@ -27,12 +29,17 @@ impl GraphMatrix {
     }
 
     #[must_use]
-    pub fn weight(&self, from: u32, to: u32) -> Option<f32> {
+    pub fn weight(&self, from: NodeId, to: NodeId) -> Option<f32> {
         let w = self.weights[self.index(from, to).ok()?];
         (w != INF).then_some(w)
     }
 
-    pub fn insert_edge(&mut self, from: u32, to: u32, weight: f32) -> Result<(), NodeOutOfRange> {
+    pub fn insert_edge(
+        &mut self,
+        from: NodeId,
+        to: NodeId,
+        weight: f32,
+    ) -> Result<(), NodeOutOfRange> {
         assert!(weight < INF, "weight must be less than INF and not NaN");
 
         let forward = self.index(from, to)?;
@@ -45,7 +52,7 @@ impl GraphMatrix {
         Ok(())
     }
 
-    pub fn remove_edge(&mut self, from: u32, to: u32) -> Option<f32> {
+    pub fn remove_edge(&mut self, from: NodeId, to: NodeId) -> Option<f32> {
         let removed = self.weight(from, to)?;
 
         let forward = self.index(from, to).ok()?;
@@ -59,7 +66,7 @@ impl GraphMatrix {
     }
 
     /// Iterate over `(destination, weight)` pairs of `from`
-    pub fn neighbors(&self, from: u32) -> impl Iterator<Item = (u32, f32)> {
+    pub fn neighbors(&self, from: NodeId) -> impl Iterator<Item = (NodeId, f32)> {
         let n = self.num_nodes;
         let from = from as usize;
         let row: &[f32] = if from < n {
@@ -71,12 +78,12 @@ impl GraphMatrix {
         (0..).zip(row.iter().copied()).filter(|&(_, w)| w != INF)
     }
 
-    fn index(&self, from: u32, to: u32) -> Result<usize, NodeOutOfRange> {
+    fn index(&self, from: NodeId, to: NodeId) -> Result<usize, NodeOutOfRange> {
         for node in [from, to] {
-            if node as usize >= self.num_nodes {
+            if node >= self.num_nodes {
                 return Err(NodeOutOfRange(node));
             }
         }
-        Ok(from as usize * self.num_nodes + to as usize)
+        Ok(from * self.num_nodes + to)
     }
 }

@@ -1,23 +1,25 @@
+use super::node::NodeId;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Edge<W> {
     pub weight: W,
-    from: u32,
-    to: u32,
+    from: NodeId,
+    to: NodeId,
 }
 
 impl<W> Edge<W> {
     #[must_use]
-    pub const fn new(from: u32, to: u32, weight: W) -> Self {
+    pub const fn new(from: NodeId, to: NodeId, weight: W) -> Self {
         Self { weight, from, to }
     }
 
     #[must_use]
-    pub const fn from(&self) -> u32 {
+    pub const fn from(&self) -> NodeId {
         self.from
     }
 
     #[must_use]
-    pub const fn to(&self) -> u32 {
+    pub const fn to(&self) -> NodeId {
         self.to
     }
 }
