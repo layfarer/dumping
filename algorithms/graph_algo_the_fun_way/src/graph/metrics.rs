@@ -1,4 +1,4 @@
-use crate::graph::{Graph, NodeId};
+use super::{Graph, NodeId};
 
 /// Neighbors are outgoing ones, and self-loops are ignored.
 /// Return `None` if `node` is out of range, and `Some(0.0)` if it has
