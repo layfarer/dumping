@@ -1,3 +1,5 @@
+use std::iter::Sum;
+
 use super::{Graph, NodeId};
 
 #[must_use]
@@ -48,4 +50,21 @@ pub fn reconstruct_path(last: &[Option<NodeId>], end: NodeId) -> Option<Vec<Node
 
     path.reverse();
     Some(path)
+}
+
+/// Total weight of a walk given as `(from, to)` steps.
+/// Return `None` if the steps are not connected or an edge is missing.
+/// An empty path costs 0.
+#[must_use]
+pub fn edge_path_cost<G>(graph: &G, path: &[(NodeId, NodeId)]) -> Option<G::Weight>
+where
+    G: Graph,
+    G::Weight: for<'a> Sum<&'a G::Weight>,
+{
+    if !path.windows(2).all(|w| w[0].1 == w[1].0) {
+        return None;
+    }
+
+    // Summing `Option`s yields `None` as soon as one edge is missing
+    path.iter().map(|&(from, to)| graph.weight(from, to)).sum()
 }
