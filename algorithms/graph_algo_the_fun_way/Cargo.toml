@@ -1,5 +1,5 @@
 [package]
-name = "graph_algo_the_fun_way"
+name = "graph"
 version = "0.1.0"
 edition = "2024"
 

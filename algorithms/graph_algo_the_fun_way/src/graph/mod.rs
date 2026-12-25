@@ -1,6 +1,8 @@
 mod directed;
 mod edge;
 mod matrix;
+mod metrics;
+mod paths;
 mod traits;
 mod undirected;
 

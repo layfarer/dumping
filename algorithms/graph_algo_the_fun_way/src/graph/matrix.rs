@@ -7,7 +7,7 @@ pub type DirectedMatrixGraph = MatrixGraph<true>;
 pub type UndirectedMatrixGraph = MatrixGraph<false>;
 
 #[derive(Debug, Clone)]
-struct MatrixGraph<const DIRECTED: bool> {
+pub struct MatrixGraph<const DIRECTED: bool> {
     labels: Vec<Option<i32>>, // one entry per node
     weights: Vec<f32>,        // row-major, `INF` means no edge
 }
