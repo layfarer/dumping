@@ -1,90 +1,126 @@
-#![allow(unused)]
+use super::{Edge, Graph, NodeId, NodeOutOfRange};
 
-use super::graph::NodeOutOfRange;
-use super::node::NodeId;
-
+/// Sentinel meaning "no edge".
 pub const INF: f32 = f32::INFINITY;
 
+pub type DirectedMatrixGraph = MatrixGraph<true>;
+pub type UndirectedMatrixGraph = MatrixGraph<false>;
+
 #[derive(Debug, Clone)]
-struct GraphMatrix {
-    num_nodes: usize,
-    undirected: bool,
-    weights: Vec<f32>, // row-major, `INF` means no edge
+struct MatrixGraph<const DIRECTED: bool> {
+    labels: Vec<Option<i32>>, // one entry per node
+    weights: Vec<f32>,        // row-major, `INF` means no edge
 }
 
-impl GraphMatrix {
+impl<const DIRECTED: bool> MatrixGraph<DIRECTED> {
     #[must_use]
-    pub fn new(num_nodes: usize, undirected: bool) -> Self {
+    pub fn new(num_nodes: usize) -> Self {
         let len = num_nodes
             .checked_mul(num_nodes)
             .expect("adjacency matrix too large");
         Self {
-            num_nodes,
-            undirected,
+            labels: vec![None; num_nodes],
             weights: vec![INF; len],
         }
     }
 
     #[must_use]
-    pub const fn num_nodes(&self) -> usize {
-        self.num_nodes
+    pub fn label(&self, node: NodeId) -> Option<i32> {
+        self.labels.get(node).copied().flatten()
     }
 
-    #[must_use]
-    pub fn weight(&self, from: NodeId, to: NodeId) -> Option<f32> {
-        let w = self.weights[self.index(from, to).ok()?];
-        (w != INF).then_some(w)
+    /// Row of `node`, or an empty slice if it is out of range.
+    fn row(&self, node: NodeId) -> &[f32] {
+        let n = self.labels.len();
+        if node < n {
+            &self.weights[node * n..][..n]
+        } else {
+            &[]
+        }
     }
 
-    pub fn insert_edge(
+    fn index(&self, from: NodeId, to: NodeId) -> Result<usize, NodeOutOfRange> {
+        let n = self.labels.len();
+        for node in [from, to] {
+            if node >= n {
+                return Err(NodeOutOfRange(node));
+            }
+        }
+        Ok(from * n + to)
+    }
+}
+
+impl<const DIRECTED: bool> Graph for MatrixGraph<DIRECTED> {
+    type Weight = f32;
+
+    fn num_nodes(&self) -> usize {
+        self.labels.len()
+    }
+
+    /// cost O(n^2)  because the whole matrix is rebuilt.
+    fn insert_node(&mut self, label: Option<i32>) -> NodeId {
+        let old = self.labels.len();
+        let new = old + 1;
+        let mut weights = vec![INF; new.checked_mul(new).expect("adj matrix too large")];
+
+        for from in 0..old {
+            weights[from * new..][..old].copy_from_slice(self.row(from));
+        }
+
+        self.weights = weights;
+        self.labels.push(label);
+        old
+    }
+
+    /// # Panics
+    /// Panic if `weight` is NaN or not less than `INF`.
+    fn insert_edge(
         &mut self,
         from: NodeId,
         to: NodeId,
         weight: f32,
-    ) -> Result<(), NodeOutOfRange> {
+    ) -> Result<Option<f32>, NodeOutOfRange> {
         assert!(weight < INF, "weight must be less than INF and not NaN");
 
         let forward = self.index(from, to)?;
-        self.weights[forward] = weight;
+        let old = std::mem::replace(&mut self.weights[forward], weight);
 
-        if self.undirected {
+        if !DIRECTED {
             let backward = self.index(to, from)?;
             self.weights[backward] = weight;
         }
-        Ok(())
+        Ok((old != INF).then_some(old))
     }
 
-    pub fn remove_edge(&mut self, from: NodeId, to: NodeId) -> Option<f32> {
-        let removed = self.weight(from, to)?;
-
+    fn remove_edge(&mut self, from: NodeId, to: NodeId) -> Option<f32> {
         let forward = self.index(from, to).ok()?;
-        self.weights[forward] = INF;
+        let old = std::mem::replace(&mut self.weights[forward], INF);
 
-        if self.undirected {
+        if !DIRECTED {
             let backward = self.index(to, from).ok()?;
             self.weights[backward] = INF;
         }
-        Some(removed)
+        (old != INF).then_some(old)
     }
 
-    /// Iterate over `(destination, weight)` pairs of `from`
-    pub fn neighbors(&self, from: NodeId) -> impl Iterator<Item = (NodeId, f32)> {
-        let n = self.num_nodes;
-        let row: &[f32] = if from < n {
-            &self.weights[from * n..][..n]
-        } else {
-            &[]
-        };
-
-        (0..).zip(row.iter().copied()).filter(|&(_, w)| w != INF)
+    fn weight(&self, from: NodeId, to: NodeId) -> Option<&f32> {
+        let idx = self.index(from, to).ok()?;
+        Some(&self.weights[idx]).filter(|&&w| w != INF)
     }
 
-    fn index(&self, from: NodeId, to: NodeId) -> Result<usize, NodeOutOfRange> {
-        for node in [from, to] {
-            if node >= self.num_nodes {
-                return Err(NodeOutOfRange(node));
-            }
-        }
-        Ok(from * self.num_nodes + to)
+    fn neighbors(&self, node: NodeId) -> impl Iterator<Item = (NodeId, &f32)> {
+        self.row(node)
+            .iter()
+            .enumerate()
+            .filter(|&(_, &w)| w != INF)
+    }
+
+    fn edges(&self) -> impl Iterator<Item = Edge<&f32>> {
+        (0..self.labels.len()).flat_map(move |from| {
+            self.neighbors(from)
+                // Undirected: keep only the upper triangle and the diagonal
+                .filter(move |&(to, _)| DIRECTED || from <= to)
+                .map(move |(to, w)| Edge::new(from, to, w))
+        })
     }
 }
