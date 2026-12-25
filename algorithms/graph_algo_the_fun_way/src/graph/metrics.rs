@@ -5,7 +5,7 @@ use super::{Graph, NodeId};
 /// fewer than two neighbors.
 #[must_use]
 pub fn clustering_coefficient<G: Graph>(graph: &G, node: NodeId) -> Option<f64> {
-    if node > graph.num_nodes() {
+    if node >= graph.num_nodes() {
         return None;
     }
 

@@ -65,11 +65,16 @@ impl<W: Clone> UndirectedGraph<W> {
         }
 
         let index_map: BTreeMap<NodeId, NodeId> = keep.into_iter().zip(0..).collect();
-        let mut sub = Self::new(index_map.len());
+        let mut sub = Self {
+            nodes: index_map
+                .keys()
+                .map(|&old| UNode::new(self.nodes[old].label()))
+                .collect(),
+        };
 
         for (&old_from, &from) in &index_map {
             for (old_to, weight) in self.neighbors(old_from) {
-                if old_to > old_from
+                if old_to >= old_from
                     && let Some(&to) = index_map.get(&old_to)
                 {
                     sub.insert_edge(from, to, weight.clone())

@@ -65,7 +65,7 @@ pub(super) fn traverse<G: Graph>(
     for (neighbor, _) in graph.neighbors(start) {
         if !seen[neighbor] {
             on_tree_edge(start, neighbor);
-            traverse(graph, start, seen, on_visit, on_tree_edge);
+            traverse(graph, neighbor, seen, on_visit, on_tree_edge);
         }
     }
 }
