@@ -1,6 +1,6 @@
 use crate::graph::Undirected;
 
-use super::dfs::visit;
+use super::dfs::traverse;
 
 /// Return the component ID of every node. IDs start at 0 and are assigned
 /// in order of the smallest node index in each component.
@@ -14,7 +14,9 @@ pub fn connected_components<G: Undirected>(graph: &G) -> Vec<usize> {
     for root in 0..n {
         if !seen[root] {
             component[root] = next_id;
-            visit(graph, root, &mut seen, &mut |_, to| component[to] = next_id);
+            traverse(graph, root, &mut seen, &mut |_| {}, &mut |_, to| {
+                component[to] = next_id
+            });
             next_id += 1;
         }
     }

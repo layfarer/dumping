@@ -1,5 +1,3 @@
-use std::collections::VecDeque;
-
 use super::Edge;
 
 pub type NodeId = usize;
