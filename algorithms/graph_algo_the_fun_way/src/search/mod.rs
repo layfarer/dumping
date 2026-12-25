@@ -1,5 +1,6 @@
-mod dfs;
+mod bfs;
 mod components;
+mod dfs;
 
-pub use components::connected_component;
+pub use components::connected_components;
 pub use dfs::{dfs, dfs_all, dfs_path, dfs_stack};
