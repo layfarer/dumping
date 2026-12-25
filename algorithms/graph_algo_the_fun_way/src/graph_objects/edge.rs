@@ -1,9 +1,8 @@
-#![allow(unused)]
-
-use super::node::NodeId;
+use super::NodeId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Edge<W> {
+    // Field order matters: compare by weight first, then `from`, then `to`
     pub weight: W,
     from: NodeId,
     to: NodeId,

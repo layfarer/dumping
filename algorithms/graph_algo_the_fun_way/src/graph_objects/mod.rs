@@ -1,5 +1,11 @@
-pub mod edge;
-pub mod graph;
-pub mod graph_matrix;
-pub mod node;
+mod directed;
+mod edge;
+mod matrix;
+mod traits;
+mod undirected;
 
+pub use directed::{DNode, DirectedGraph};
+pub use edge::Edge;
+pub use matrix::{DirectedMatrixGraph, INF, MatrixGraph, UndirectedMatrixGraph};
+pub use traits::{Graph, NodeId, NodeOutOfRange, bfs};
+pub use undirected::{UNode, UndirectedGraph};
