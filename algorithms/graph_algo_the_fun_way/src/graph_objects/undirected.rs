@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Edge, Graph, NodeId, NodeOutOfRange};
 
@@ -51,6 +51,34 @@ impl<W> UndirectedGraph<W> {
         } else {
             Err(NodeOutOfRange(id))
         }
+    }
+}
+
+impl<W: Clone> UndirectedGraph<W> {
+    #[must_use]
+    pub fn neighborhood_subgraph(&self, node: NodeId, closed: bool) -> Option<Self> {
+        self.node(node)?;
+
+        let mut keep: BTreeSet<NodeId> = self.neighbors(node).map(|(v, _)| v).collect();
+        if closed {
+            keep.insert(node);
+        }
+
+        let index_map: BTreeMap<NodeId, NodeId> = keep.into_iter().zip(0..).collect();
+        let mut sub = Self::new(index_map.len());
+
+        for (&old_from, &from) in &index_map {
+            for (old_to, weight) in self.neighbors(old_from) {
+                if old_to > old_from
+                    && let Some(&to) = index_map.get(&old_to)
+                {
+                    sub.insert_edge(from, to, weight.clone())
+                        .expect("new indices are in range");
+                }
+            }
+        }
+
+        Some(sub)
     }
 }
 
