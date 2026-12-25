@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use super::graph::NodeOutOfRange;
 use super::node::NodeId;
 
@@ -68,7 +70,6 @@ impl GraphMatrix {
     /// Iterate over `(destination, weight)` pairs of `from`
     pub fn neighbors(&self, from: NodeId) -> impl Iterator<Item = (NodeId, f32)> {
         let n = self.num_nodes;
-        let from = from as usize;
         let row: &[f32] = if from < n {
             &self.weights[from * n..][..n]
         } else {

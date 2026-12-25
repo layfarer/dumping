@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use super::{
     edge::Edge,
     node::{Node, NodeId},
@@ -67,22 +69,22 @@ impl<W> Graph<W> {
         self.check_node(to)?;
 
         if self.undirected {
-            self.nodes[to as usize].insert_edge(from, weight.clone());
+            self.nodes[to].insert_edge(from, weight.clone());
         }
-        self.nodes[from as usize].insert_edge(to, weight);
+        self.nodes[from].insert_edge(to, weight);
         Ok(())
     }
 
     pub fn remove_edge(&mut self, from: NodeId, to: NodeId) -> Option<Edge<W>> {
         let removed = self.nodes.get_mut(from)?.remove_edge(to)?;
         if self.undirected {
-            self.nodes[to as usize].remove_edge(from);
+            self.nodes[to].remove_edge(from);
         }
         Some(removed)
     }
 
     fn check_node(&self, idx: NodeId) -> Result<(), NodeOutOfRange> {
-        if (idx as usize) < self.nodes.len() {
+        if idx < self.nodes.len() {
             Ok(())
         } else {
             Err(NodeOutOfRange(idx))

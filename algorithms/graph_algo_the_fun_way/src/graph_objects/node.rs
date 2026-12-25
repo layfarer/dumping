@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use super::edge::Edge;
 use std::collections::HashMap;
 
