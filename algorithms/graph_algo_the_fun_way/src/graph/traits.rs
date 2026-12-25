@@ -57,3 +57,5 @@ pub fn bfs<G: Graph>(graph: &G, start: NodeId) -> Vec<NodeId> {
 
     order
 }
+
+pub trait Undirected: Graph {}

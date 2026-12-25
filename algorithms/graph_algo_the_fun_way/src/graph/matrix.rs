@@ -124,3 +124,5 @@ impl<const DIRECTED: bool> Graph for MatrixGraph<DIRECTED> {
         })
     }
 }
+
+impl super::Undirected for UndirectedMatrixGraph {}

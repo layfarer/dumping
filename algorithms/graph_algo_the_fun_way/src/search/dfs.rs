@@ -43,7 +43,7 @@ pub fn dfs_path<G: Graph>(graph: &G) -> Vec<Option<NodeId>> {
 }
 
 /// Recursive DFS. `on_tree_edge(from, to)` runs when `to` is first discovered.
-fn visit<G: Graph>(
+pub(super) fn visit<G: Graph>(
     graph: &G,
     node: NodeId,
     seen: &mut [bool],
@@ -57,4 +57,31 @@ fn visit<G: Graph>(
             visit(graph, node, seen, on_tree_edge);
         }
     }
+}
+
+/// Iteraive DFS from `start`, visiting neighbors in the order of `neighbors()` (ascending index).
+#[must_use]
+pub fn dfs_stack<G: Graph>(graph: &G, start: NodeId) -> Vec<Option<NodeId>> {
+    let mut seen = vec![false; graph.num_nodes()];
+    let mut last = vec![None; graph.num_nodes()];
+    if start >= graph.num_nodes() {
+        return last;
+    }
+
+    let mut stack = vec![start];
+    while let Some(node) = stack.pop() {
+        if std::mem::replace(&mut seen[node], true) {
+            continue;
+        }
+
+        let mark = stack.len();
+        for (neighbor, _) in graph.neighbors(node) {
+            if !seen[neighbor] {
+                last[neighbor] = Some(node);
+                stack.push(neighbor);
+            }
+        }
+        stack[mark..].reverse();
+    }
+    last
 }

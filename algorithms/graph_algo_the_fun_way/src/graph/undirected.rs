@@ -82,6 +82,8 @@ impl<W: Clone> UndirectedGraph<W> {
     }
 }
 
+impl<W: Clone> super::Undirected for UndirectedGraph<W> {}
+
 // `Clone` is needed because each weight is stored on both endpoints.
 impl<W: Clone> Graph for UndirectedGraph<W> {
     type Weight = W;
