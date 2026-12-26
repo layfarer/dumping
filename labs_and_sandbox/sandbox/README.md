@@ -1,2 +1,1 @@
-A subdir for random snippets:
-    > /dev/null
+A sandbox for random Rust snippets
