@@ -1,3 +1,5 @@
+use crate::search::{NegativeCycle, floyd_warshall};
+
 use super::{Graph, NodeId};
 
 /// Neighbors are outgoing ones, and self-loops are ignored.
@@ -46,4 +48,26 @@ pub fn average_clustering_coefficient<G: Graph>(graph: &G) -> Option<f64> {
         .sum();
 
     Some(sum / n as f64)
+}
+
+/// The largest shortest path cost over all ordered pairs of nodes.
+/// Return `Ok(None)` if the graph is empty or some nodes cannot reach another.
+pub fn diameter<G>(graph: &G) -> Result<Option<f64>, NegativeCycle>
+where
+    G: Graph,
+    G::Weight: Copy + Into<f64>,
+{
+    let all = floyd_warshall(graph)?;
+    let n = graph.num_nodes();
+
+    let mut longest: Option<f64> = None;
+    for from in 0..n {
+        for to in 0..n {
+            let Some(cost) = all.dist(from, to) else {
+                return Ok(None);
+            };
+            longest = Some(longest.map_or(cost, |best| best.max(cost)));
+        }
+    }
+    Ok(longest)
 }
