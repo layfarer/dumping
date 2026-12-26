@@ -3,7 +3,7 @@ use std::iter::Sum;
 use super::{Graph, NodeId};
 
 #[must_use]
-pub fn valid_node_path<G: Graph>(graph: &G, path: &[NodeId]) -> bool {
+pub fn valid_path<G: Graph>(graph: &G, path: &[NodeId]) -> bool {
     match path {
         [] => true,
         [node] => *node < graph.num_nodes(),
