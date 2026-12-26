@@ -1,8 +1,6 @@
-use std::{collections::HashMap, hash::Hash};
-
-use crate::{
-    graph::{Graph, UndirectedGraph, reconstruct_path},
-    search::bfs_path,
+use std::{
+    collections::{HashMap, VecDeque},
+    hash::Hash,
 };
 
 /// Find a shortest sequence of states from `start` to `goal`, both included.
@@ -14,27 +12,25 @@ where
     S: Clone + Eq + Hash,
     I: IntoIterator<Item = S>,
 {
-    // Node 0 is the start state
-    let mut graph = UndirectedGraph::<()>::new(1);
-    let mut ids = HashMap::from([(start.clone(), 0)]);
-    let mut states = vec![start];
+    let mut last = HashMap::from([(start.clone(), None)]);
+    let mut queue = VecDeque::from([start]);
 
     // `states` grows while it is scanned, until no state is found
-    let mut id = 0;
-    while id < states.len() {
-        for next in moves(&states[id]) {
-            let next_id = *ids.entry(next).or_insert_with_key(|state| {
-                states.push(state.clone());
-                graph.insert_node(None)
-            });
-            graph
-                .insert_edge(id, next_id, ())
-                .expect("both states have a node");
+    while let Some(state) = queue.pop_front() {
+        if state == *goal {
+            let mut path: Vec<S> = std::iter::successors(Some(&state), |s| last[*s].as_ref())
+                .cloned()
+                .collect();
+            path.reverse();
+            return Some(path);
         }
-        id += 1;
-    }
 
-    let goal_id = *ids.get(goal)?;
-    let path = reconstruct_path(&bfs_path(&graph, 0), goal_id)?;
-    Some(path.into_iter().map(|node| states[node].clone()).collect())
+        for next in moves(&state) {
+            if !last.contains_key(&next) {
+                last.insert(next.clone(), Some(state.clone()));
+                queue.push_back(next);
+            }
+        }
+    }
+    None
 }
