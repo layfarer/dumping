@@ -1,5 +1,6 @@
 use super::solve;
 
+/// Library version: BFS over the state graph.
 /// A state lists the peg (0, 1, or 2) of each disk, smallest disk first.
 /// Move all disks from peg 0 to peg 2.
 ///
@@ -9,6 +10,24 @@ use super::solve;
 pub fn solve_hanoi(disks: usize) -> Option<Vec<Vec<u8>>> {
     assert!(disks <= 10, "too may disks");
     solve(vec![0; disks], &vec![2; disks], |state| moves(state))
+}
+
+/// Optimal solution.
+#[must_use]
+pub fn solve_hanoi_optimal(disks: u32) -> Vec<(u8, u8)> {
+    assert!(disks <= 25, "too many disks");
+    let mut result = Vec::with_capacity((1 << disks) - 1);
+    recurse(disks, 0, 2, 1, &mut result);
+    result
+}
+
+fn recurse(n: u32, from: u8, to: u8, via: u8, result: &mut Vec<(u8, u8)>) {
+    if n == 0 {
+        return;
+    }
+    recurse(n - 1, from, via, to, result);
+    result.push((from, to));
+    recurse(n - 1, via, to, from, result);
 }
 
 fn moves(state: &[u8]) -> Vec<Vec<u8>> {

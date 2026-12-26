@@ -1,36 +1,40 @@
-use std::{
-    collections::{HashMap, VecDeque},
-    hash::Hash,
+use std::{collections::HashMap, hash::Hash};
+
+use crate::{
+    graph::{Graph, UndirectedGraph, reconstruct_path},
+    search::bfs_path,
 };
 
-/// Find a shortest sequence of states from `start` to `goal`, both included.
+/// Finds a shortest sequence of states from `start` to `goal`, both included.
 /// Every move must be reversible, because the state graph is undirected.
-/// Return `None` if `goal` is unreachable.
+/// Returns `None` if `goal` is unreachable.
 #[must_use]
 pub fn solve<S, I>(start: S, goal: &S, moves: impl Fn(&S) -> I) -> Option<Vec<S>>
 where
     S: Clone + Eq + Hash,
     I: IntoIterator<Item = S>,
 {
-    let mut last = HashMap::from([(start.clone(), None)]);
-    let mut queue = VecDeque::from([start]);
+    // Node 0 is the start state
+    let mut graph = UndirectedGraph::<()>::new(1);
+    let mut ids = HashMap::from([(start.clone(), 0)]);
+    let mut states = vec![start];
 
-    // `states` grows while it is scanned, until no state is found
-    while let Some(state) = queue.pop_front() {
-        if state == *goal {
-            let mut path: Vec<S> = std::iter::successors(Some(&state), |s| last[*s].as_ref())
-                .cloned()
-                .collect();
-            path.reverse();
-            return Some(path);
+    // `states` grows while it is scanned, until no new state is found
+    let mut id = 0;
+    while id < states.len() {
+        for next in moves(&states[id]) {
+            let next_id = *ids.entry(next).or_insert_with_key(|state| {
+                states.push(state.clone());
+                graph.insert_node(None)
+            });
+            graph
+                .insert_edge(id, next_id, ())
+                .expect("both states have a node");
         }
-
-        for next in moves(&state) {
-            if !last.contains_key(&next) {
-                last.insert(next.clone(), Some(state.clone()));
-                queue.push_back(next);
-            }
-        }
+        id += 1;
     }
-    None
+
+    let goal_id = *ids.get(goal)?;
+    let path = reconstruct_path(&bfs_path(&graph, 0), goal_id)?;
+    Some(path.into_iter().map(|node| states[node].clone()).collect())
 }
