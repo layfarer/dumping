@@ -1,4 +1,4 @@
-use g::puzzles::{
+use graph::puzzles::{
     solve_hanoi, solve_hanoi_optimal, solve_river, solve_slider, solve_slider_optimal,
 };
 
