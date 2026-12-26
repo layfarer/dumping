@@ -12,13 +12,14 @@ pub struct ShortestPaths {
 }
 
 #[derive(Debug)]
-struct Entry {
-    cost: f64,
-    node: NodeId,
+pub(super) struct Entry {
+    pub(super) cost: f64,
+    pub(super) node: NodeId,
 }
 
 impl Ord for Entry {
     fn cmp(&self, other: &Self) -> Ordering {
+        // Reversed operands turn the max-heap into a min-heap
         other
             .cost
             .total_cmp(&self.cost)
@@ -41,6 +42,7 @@ impl PartialEq for Entry {
 impl Eq for Entry {}
 
 /// Dijkstra with a binary heap on adj list.
+/// Every entry is `None` if `start` is out of range.
 ///
 /// # Panics
 /// Panic if an examined edge has a negative or NaN weight.
