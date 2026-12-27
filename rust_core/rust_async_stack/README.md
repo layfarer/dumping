@@ -1,4 +1,4 @@
-# async-stack
+# Async Stack
 
 Một async runtime mini viết bằng Rust để nhìn thấy toàn bộ stack, từ `async/await` xuống tới `epoll`. Dependency duy nhất là `mio` (dùng `epoll` trên Linux, `kqueue` trên macOS).
 
