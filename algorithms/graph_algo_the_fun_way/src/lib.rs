@@ -1,3 +1,4 @@
 pub mod graph;
-pub mod search;
+pub mod mst;
 pub mod puzzles;
+pub mod search;

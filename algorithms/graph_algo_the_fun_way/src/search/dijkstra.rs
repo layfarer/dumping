@@ -11,10 +11,11 @@ pub struct ShortestPaths {
     pub last: Vec<Option<NodeId>>,
 }
 
+/// Heap entry ordered so that `BinaryHeap` pops the smallest cost first.
 #[derive(Debug)]
-pub(super) struct Entry {
-    pub(super) cost: f64,
-    pub(super) node: NodeId,
+pub(crate) struct Entry {
+    pub(crate) cost: f64,
+    pub(crate) node: NodeId,
 }
 
 impl Ord for Entry {
