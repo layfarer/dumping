@@ -1,3 +1,2 @@
-A Rust re-implementation of **Graph Algorithms the Fun Way**
-(No Starch Press - 2025)
+Rust reimplementation following **Graph Algorithms the Fun Way** by Jeremy Kubica (No Starch Press, 2024).
 

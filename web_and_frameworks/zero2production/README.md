@@ -1,1 +1,1 @@
-Rust code that follow Luca Palmieri's **Zero To Production** guide, showing how to build a production‑ready web service.
+Rust code following **Zero To Production in Rust** by Luca Palmieri (2022).

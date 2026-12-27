@@ -1,3 +1,5 @@
+Rust code following **Rust Engineering Practices — Beyond `cargo build`** (Microsoft RustTraining online guide): https://microsoft.github.io/RustTraining/engineering-book/
+
 # LogScope
 
 A deliberately small Rust workspace for learning production-oriented Rust engineering:

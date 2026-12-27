@@ -1,1 +1,1 @@
-Codes that follow Indo Yoon's **Beginning Axum** guide, showing how to implement rust Axum web framework
+Rust code following **Beginning Axum** by Indo Yoon (Apress, 2026).

@@ -1,6 +1,8 @@
 # ddia-notes: hiểu DDIA qua code
 
-*Designing Data-Intensive Applications* (Martin Kleppmann) dưới dạng các demo Rust nhỏ, mỗi demo làm lộ ra **một ý cốt lõi** của một chương.
+Rust demos following **Designing Data-Intensive Applications** by Martin Kleppmann (O'Reilly Media, 2017).
+
+Mỗi demo làm lộ ra **một ý cốt lõi** của một chương.
 Không có dependency nào, chỉ dùng `std`. Mỗi file chạy được độc lập, ngắn, in ra kết quả để bạn quan sát.
 
 ```bash
