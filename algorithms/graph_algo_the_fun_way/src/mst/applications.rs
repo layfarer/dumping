@@ -1,44 +1,40 @@
-use std::collections::BinaryHeap;
+use rand::{Rng, seq::SliceRandom};
 
 use crate::{
-    graph::{Edge, NodeId, Undirected},
-    search::Entry,
+    graph::{Edge, Undirected},
+    search::euclidean_dist,
 };
 
-/// Prim with a lazy binary heap, O((V + E) log V).
-/// Return `None` if the graph is disconnected.
+use super::UnionFind;
+
+/// Maze generation: Kruskal with a random edge order. The returned edges are
+/// the open passages. A disconnected graph yields a spanning forest.
 #[must_use]
-pub fn prim<G>(graph: &G) -> Option<Vec<Edge<G::Weight>>>
-where
-    G: Undirected,
-    G::Weight: Copy + Into<f64>,
-{
-    let n = graph.num_nodes();
-    let mut in_tree = vec![false; n];
-    let mut best: Vec<Option<(NodeId, G::Weight)>> = vec![None; n];
-    let mut heap = BinaryHeap::new();
-    let mut tree = Vec::with_capacity(n.saturating_sub(1));
+pub fn randomized_kruskal<G: Undirected>(graph: &G, rng: &mut impl Rng) -> Vec<Edge<()>> {
+    let mut edges: Vec<_> = graph
+        .edges()
+        .map(|e| Edge::new(e.from(), e.to(), ()))
+        .collect();
+    edges.shuffle(rng);
 
-    if n > 0 {
-        heap.push(Entry { cost: 0.0, node: 0 });
-    }
+    let mut sets = UnionFind::new(graph.num_nodes());
+    edges.retain(|e| sets.union(e.from(), e.to()));
+    edges
+}
 
-    while let Some(Entry { node, .. }) = heap.pop() {
-        if std::mem::replace(&mut in_tree[node], true) {
-            continue;
-        }
-        if let Some((parent, weight)) = best[node] {
-            tree.push(Edge::new(parent, node, weight));
-        }
+/// Single-linkage hierarchical clustering, O(n^2 log n).
+/// Return the merge links in order of increasing distance.
+#[must_use]
+pub fn single_linkage_clustering(points: &[(f64, f64)]) -> Vec<Edge<f64>> {
+    let mut links: Vec<Edge<f64>> = (0..points.len())
+        .flat_map(|a| {
+            (a + 1..points.len())
+                .map(move |b| Edge::new(a, b, euclidean_dist(points[a], points[b])))
+        })
+        .collect();
+    links.sort_by(|a, b| a.weight.total_cmp(&b.weight));
 
-        for (next, &weight) in graph.neighbors(node) {
-            let cost: f64 = weight.into();
-            if !in_tree[next] && best[next].is_none_or(|(_, w)| cost < w.into()) {
-                best[next] = Some((node, weight));
-                heap.push(Entry { cost, node: next });
-            }
-        }
-    }
-
-    in_tree.iter().all(|&joined| joined).then_some(tree)
+    let mut sets = UnionFind::new(points.len());
+    links.retain(|l| sets.union(l.from(), l.to()));
+    links
 }
