@@ -1,5 +1,3 @@
-use std::iter::Sum;
-
 use super::{Graph, NodeId};
 
 #[must_use]
