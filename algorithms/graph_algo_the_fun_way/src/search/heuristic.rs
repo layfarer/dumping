@@ -7,6 +7,8 @@ use crate::graph::{Graph, NodeId, reconstruct_path};
 
 use super::{ShortestPaths, dijkstra::Entry};
 
+const INF: f64 = f64::INFINITY;
+
 #[must_use]
 pub fn euclidean_dist((x1, y1): (f64, f64), (x2, y2): (f64, f64)) -> f64 {
     (x1 - x2).hypot(y1 - y2)
@@ -108,4 +110,63 @@ where
     }
 
     ShortestPaths { dist, last }
+}
+
+/// A search space whose states are generated on demand.
+pub trait World {
+    type State: Clone + Eq + Hash;
+
+    fn start(&self) -> Self::State;
+    fn is_goal(&self, state: &Self::State) -> bool;
+    fn neighbors(&self, state: &Self::State) -> impl IntoIterator<Item = (Self::State, f64)>;
+    fn heuristic(&self, state: &Self::State) -> f64;
+}
+
+/// A* over an implicit graph. Return the cost and states of a shortest path.
+#[must_use]
+pub fn astar_dynamic<W: World>(world: &W) -> Option<(f64, Vec<W::State>)> {
+    let start = world.start();
+    let mut heap = BinaryHeap::from([Entry {
+        cost: world.heuristic(&start),
+        node: 0,
+    }]);
+    let mut ids = HashMap::from([(start.clone(), 0)]);
+    let mut states = vec![start];
+    let mut dist = vec![0.0];
+    let mut last = vec![None];
+
+    while let Some(Entry { cost, node }) = heap.pop() {
+        let state = states[node].clone();
+        if cost > dist[node] + world.heuristic(&state) {
+            continue;
+        }
+        if world.is_goal(&state) {
+            let path = reconstruct_path(&last, node)?;
+            return Some((
+                dist[node],
+                path.into_iter().map(|i| states[i].clone()).collect(),
+            ));
+        }
+
+        for (next, step) in world.neighbors(&state) {
+            let candidate = dist[node] + step;
+            let id = *ids.entry(next).or_insert_with_key(|next| {
+                states.push(next.clone());
+                dist.push(INF);
+                last.push(None);
+                states.len() - 1
+            });
+
+            if candidate < dist[id] {
+                dist[id] = candidate;
+                last[id] = Some(node);
+                let estimate = candidate + world.heuristic(&states[id]);
+                heap.push(Entry {
+                    cost: estimate,
+                    node: id,
+                });
+            }
+        }
+    }
+    None
 }
