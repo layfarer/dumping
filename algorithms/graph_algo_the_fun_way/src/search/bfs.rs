@@ -4,6 +4,7 @@ use crate::graph::{Graph, NodeId};
 
 /// Return the node reachable from `start` in BFS visit order.
 /// Empty if `start` is out of range.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn bfs<G: Graph>(graph: &G, start: NodeId) -> Vec<NodeId> {
     let mut seen = vec![false; graph.num_nodes()];
@@ -22,6 +23,7 @@ pub fn bfs<G: Graph>(graph: &G, start: NodeId) -> Vec<NodeId> {
 
 /// Return the predecessor array of the BFS forest over the whole graph.
 /// Roots have `None`.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn bfs_all<G: Graph>(graph: &G) -> Vec<Option<NodeId>> {
     let mut seen = vec![false; graph.num_nodes()];
@@ -39,6 +41,7 @@ pub fn bfs_all<G: Graph>(graph: &G) -> Vec<Option<NodeId>> {
 
 /// Return the predecessor array of the BFS tree rooted at `start`.
 /// Every entry is `None` if `start` is out of range.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn bfs_path<G: Graph>(graph: &G, start: NodeId) -> Vec<Option<NodeId>> {
     let mut seen = vec![false; graph.num_nodes()];

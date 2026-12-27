@@ -1,4 +1,6 @@
 /// Disjoint sets with union by size and path halving.
+/// Each operation takes amortized O(α(n)) time, where α is the inverse
+/// Ackermann function.
 #[derive(Debug, Clone)]
 pub struct UnionFind {
     parent: Vec<usize>,
@@ -23,6 +25,7 @@ impl UnionFind {
 
     /// # Panics
     /// Panic if `x` indexing is out of range.
+    /// Complexity: amortized O(α(n)) time.
     pub fn find(&mut self, mut x: usize) -> usize {
         while self.parent[x] != x {
             self.parent[x] = self.parent[self.parent[x]];
@@ -32,6 +35,7 @@ impl UnionFind {
     }
 
     // Merge two sets. Return `false` if they were already joined.
+    /// Complexity: amortized O(α(n)) time.
     pub fn union(&mut self, a: usize, b: usize) -> bool {
         let (mut a, mut b) = (self.find(a), self.find(b));
         if a == b {
@@ -46,4 +50,3 @@ impl UnionFind {
         true
     }
 }
-

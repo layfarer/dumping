@@ -42,4 +42,3 @@ where
 
     in_tree.iter().all(|&joined| joined).then_some(tree)
 }
-

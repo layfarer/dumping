@@ -6,6 +6,7 @@ use super::solve;
 ///
 /// # Panics
 /// Panic if `disks > 10`, to keep the 3^n state space small.
+/// Complexity: O(n * 3^n) time and O(3^n) space.
 #[must_use]
 pub fn solve_hanoi(disks: usize) -> Option<Vec<Vec<u8>>> {
     assert!(disks <= 10, "too may disks");
@@ -13,6 +14,7 @@ pub fn solve_hanoi(disks: usize) -> Option<Vec<Vec<u8>>> {
 }
 
 /// Optimal solution.
+/// Complexity: O(2^n) time and O(2^n) output space.
 #[must_use]
 pub fn solve_hanoi_optimal(disks: u32) -> Vec<(u8, u8)> {
     assert!(disks <= 25, "too many disks");

@@ -9,6 +9,7 @@ pub const CABBAGE: u8 = 8;
 const ALL: u8 = FARMER | WOLF | GOAT | CABBAGE;
 
 /// Solve the wolf, goat, and cabbage puzzle.
+/// Complexity: O(1) time and space for this fixed state space.
 #[must_use]
 pub fn solve_river() -> Option<Vec<u8>> {
     solve(0, &ALL, |&state| moves(state))

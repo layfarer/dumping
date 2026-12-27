@@ -30,6 +30,8 @@ impl AllPairs {
     }
 }
 
+/// Compute shortest paths between every pair and detect negative cycles.
+/// Complexity: O(V^3) time and O(V^2) space.
 pub fn floyd_warshall<G>(graph: &G) -> Result<AllPairs, NegativeCycle>
 where
     G: Graph,

@@ -44,6 +44,7 @@ impl Eq for Entry {}
 
 /// Dijkstra with a binary heap on adj list.
 /// Every entry is `None` if `start` is out of range.
+/// Complexity: O((V + E) log V) time and O(V + E) space for adjacency-list graphs.
 ///
 /// # Panics
 /// Panic if an examined edge has a negative or NaN weight.

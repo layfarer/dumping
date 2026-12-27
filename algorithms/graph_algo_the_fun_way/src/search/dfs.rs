@@ -2,6 +2,7 @@ use crate::graph::{Graph, NodeId};
 
 /// Return the node reachable from `start` in DFS visit order.
 /// Empty if `start` is out of range.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn dfs<G: Graph>(graph: &G, start: NodeId) -> Vec<NodeId> {
     let mut seen = vec![false; graph.num_nodes()];
@@ -20,6 +21,7 @@ pub fn dfs<G: Graph>(graph: &G, start: NodeId) -> Vec<NodeId> {
 
 /// Return the predecessor array of the DFS forest over the whole graph.
 /// Roots have `None`.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn dfs_all<G: Graph>(graph: &G) -> Vec<Option<NodeId>> {
     let mut seen = vec![false; graph.num_nodes()];
@@ -37,6 +39,7 @@ pub fn dfs_all<G: Graph>(graph: &G) -> Vec<Option<NodeId>> {
 
 /// Return the predecessor array of the DFS tree rooted at `start`.
 /// Every entry is `None` if `start` is out of range.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn dfs_path<G: Graph>(graph: &G, start: NodeId) -> Vec<Option<NodeId>> {
     let mut seen = vec![false; graph.num_nodes()];
@@ -73,6 +76,7 @@ pub(super) fn traverse<G: Graph>(
 /// Iteraive DFS from `start`, visiting neighbors in the order of `neighbors()` (ASC index).
 /// Return the predecessor array.
 /// Every entry is `None` if "start" is out of range
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn dfs_stack<G: Graph>(graph: &G, start: NodeId) -> Vec<Option<NodeId>> {
     let mut seen = vec![false; graph.num_nodes()];

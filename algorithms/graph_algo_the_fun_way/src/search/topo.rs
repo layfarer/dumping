@@ -1,6 +1,7 @@
 use crate::graph::{Directed, DirectedGraph, Graph, NodeId};
 
 /// Check that `ordering` lists every node oncve and all edges point forward.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn is_topo_ordered<G: Directed>(graph: &G, ordering: &[NodeId]) -> bool {
     let n = graph.num_nodes();
@@ -24,6 +25,7 @@ pub fn is_topo_ordered<G: Directed>(graph: &G, ordering: &[NodeId]) -> bool {
 }
 
 /// Return `None` if the graph has a cycle.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn kahn<G: Directed>(graph: &G) -> Option<Vec<NodeId>> {
     let n = graph.num_nodes();
@@ -51,6 +53,7 @@ pub fn kahn<G: Directed>(graph: &G) -> Option<Vec<NodeId>> {
 }
 
 /// DFS version: reverse of the post-order. Return `None` if there is a cycle.
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 #[must_use]
 pub fn topological_dfs<G: Directed>(graph: &G) -> Option<Vec<NodeId>> {
     let n = graph.num_nodes();
@@ -77,6 +80,7 @@ fn post_order<G: Graph>(graph: &G, node: NodeId, seen: &mut [bool], order: &mut 
 }
 
 #[must_use]
+/// Complexity: O(V + E) time and O(V) auxiliary space for adjacency-list graphs.
 pub fn has_cycle<G: Directed>(graph: &G) -> bool {
     kahn(graph).is_none()
 }
@@ -86,6 +90,7 @@ pub fn has_cycle<G: Directed>(graph: &G) -> bool {
 ///
 /// # Panics
 /// Panic if a target is not a valid item index.
+/// Complexity: O(V + E) time and O(V + E) space.
 #[must_use]
 pub fn sort_forward_pointers(options: &[Vec<Option<NodeId>>]) -> Option<Vec<NodeId>> {
     let mut graph = DirectedGraph::<()>::new(options.len());

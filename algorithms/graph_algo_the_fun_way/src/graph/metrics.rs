@@ -5,6 +5,7 @@ use super::{Graph, NodeId};
 /// Neighbors are outgoing ones, and self-loops are ignored.
 /// Return `None` if `node` is out of range, and `Some(0.0)` if it has
 /// fewer than two neighbors.
+/// Complexity: O(k^2) edge lookups, where k is the node's neighbor count.
 #[must_use]
 pub fn clustering_coefficient<G: Graph>(graph: &G, node: NodeId) -> Option<f64> {
     if node >= graph.num_nodes() {
@@ -36,6 +37,7 @@ pub fn clustering_coefficient<G: Graph>(graph: &G, node: NodeId) -> Option<f64> 
 }
 
 /// Mean of the local coefficient over all nodes, or `None` for an empty graph.
+/// Complexity: O(sum(k_v^2)) edge lookups over all nodes.
 #[must_use]
 pub fn average_clustering_coefficient<G: Graph>(graph: &G) -> Option<f64> {
     let n = graph.num_nodes();
@@ -52,6 +54,7 @@ pub fn average_clustering_coefficient<G: Graph>(graph: &G) -> Option<f64> {
 
 /// The largest shortest path cost over all ordered pairs of nodes.
 /// Return `Ok(None)` if the graph is empty or some nodes cannot reach another.
+/// Complexity: O(V^3) time and O(V^2) space.
 pub fn diameter<G>(graph: &G) -> Result<Option<f64>, NegativeCycle>
 where
     G: Graph,

@@ -4,12 +4,15 @@ use super::{Graph, UndirectedGraph};
 
 /// Build a `width` x `height` grid with unit weights and 4-way adjacency.
 /// The node at row `r`, column `c` has index `r * width + c`.
+/// Complexity: O(width * height) time and space.
 #[must_use]
 pub fn make_grid_graph(width: usize, height: usize) -> UndirectedGraph<f32> {
     make_grid_with_obstacles(width, height, &HashSet::new())
 }
 
 #[must_use]
+/// Complexity: O(width * height + obstacles) expected time and O(width * height)
+/// space, assuming constant-time obstacle lookups.
 pub fn make_grid_with_obstacles(
     width: usize,
     height: usize,

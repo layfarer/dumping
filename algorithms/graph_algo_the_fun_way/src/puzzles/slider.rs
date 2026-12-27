@@ -8,6 +8,8 @@ use super::solve;
 ///
 /// # Panics
 /// Panics if the sizes do not match or the board has more than 9 cells.
+/// Complexity: O(S + T) time and space, where S is the number of reached
+/// boards (at most (width * height)!) and T the generated moves.
 #[must_use]
 pub fn solve_slider(
     width: usize,
@@ -47,6 +49,9 @@ pub fn solve_slider(
 /// # Panics
 /// Panics if a side is shorter than 2, the board has more than 256 cells,
 /// or `start` or `goal` is not a permutation of `0..width * height`.
+/// Complexity: exponential time in the solution depth in the worst case and
+/// O(d) search space, where d is the solution depth; returned boards use O(dV)
+/// space, where V = width * height.
 #[must_use]
 pub fn solve_slider_optimal(
     width: usize,

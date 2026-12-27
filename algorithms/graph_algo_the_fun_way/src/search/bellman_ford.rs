@@ -14,6 +14,7 @@ impl std::error::Error for NegativeCycle {}
 
 /// Allow negative weights.
 /// Every entry is `None` if `start` is out of range.
+/// Complexity: O(VE) time and O(V) auxiliary space for adjacency-list graphs.
 pub fn bellman_ford<G>(graph: &G, start: NodeId) -> Result<ShortestPaths, NegativeCycle>
 where
     G: Graph,

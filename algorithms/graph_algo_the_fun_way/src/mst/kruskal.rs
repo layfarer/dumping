@@ -3,6 +3,7 @@ use crate::graph::{Edge, Undirected};
 use super::UnionFind;
 
 /// Return `None` if the graph is disconnected.
+/// Complexity: O(E log E) time and O(V + E) space.
 #[must_use]
 pub fn kruskal<G>(graph: &G) -> Option<Vec<Edge<G::Weight>>>
 where

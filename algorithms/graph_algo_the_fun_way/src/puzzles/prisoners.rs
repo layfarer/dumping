@@ -71,6 +71,7 @@ impl PgState {
 }
 
 #[must_use]
+/// Complexity: O(1) time and space for this fixed state space.
 pub fn solve_prisoners_and_guards() -> Option<Vec<PgState>> {
     solve(START, &GOAL, |&state| {
         MOVES.into_iter().filter_map(move |m| state.after_move(m))
@@ -110,6 +111,7 @@ impl World for PgWorld {
 }
 
 #[must_use]
+/// Complexity: O(1) time and space for this fixed state space.
 pub fn solve_prisoners_and_guards_astar() -> Option<Vec<PgState>> {
     astar_dynamic(&PgWorld).map(|(_, path)| path)
 }

@@ -10,6 +10,7 @@ use super::{ShortestPaths, dijkstra::Entry};
 const INF: f64 = f64::INFINITY;
 
 #[must_use]
+/// Complexity: O(1) time and space.
 pub fn euclidean_dist((x1, y1): (f64, f64), (x2, y2): (f64, f64)) -> f64 {
     (x1 - x2).hypot(y1 - y2)
 }
@@ -17,6 +18,7 @@ pub fn euclidean_dist((x1, y1): (f64, f64), (x2, y2): (f64, f64)) -> f64 {
 /// Greedy best-first search: always expands the node with the smallest `h`.
 /// Path found not necessarily the shortest.
 /// Return the predecessor array.
+/// Complexity: O((V + E) log V) time and O(V + E) space for adjacency-list graphs.
 ///
 /// # Panics
 /// Panic if `h` does not have one entry per node.
@@ -61,6 +63,7 @@ pub fn greedy_search<G: Graph>(
 /// A*: expand the node with the smallest `cost so far + h`.
 /// The path to `goal` is shortest if `h` never overestimates.
 /// Entry for nodes other than `goal` may not be final.
+/// Complexity: O((V + E) log V) time and O(V + E) space for adjacency-list graphs.
 ///
 /// # Panics
 /// Panic if `h` has the wrong length or an edge weight is negative or NaN.
@@ -123,6 +126,8 @@ pub trait World {
 }
 
 /// A* over an implicit graph. Return the cost and states of a shortest path.
+/// Complexity: O((S + T) log S) time and O(S + T) space in the explored subgraph,
+/// where S is the number of discovered states and T the generated transitions.
 #[must_use]
 pub fn astar_dynamic<W: World>(world: &W) -> Option<(f64, Vec<W::State>)> {
     let start = world.start();

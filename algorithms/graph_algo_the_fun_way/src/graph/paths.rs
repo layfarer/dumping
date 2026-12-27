@@ -1,6 +1,7 @@
 use super::{Graph, NodeId};
 
 #[must_use]
+/// Complexity: O(L) edge lookups, where L is the path length.
 pub fn valid_path<G: Graph>(graph: &G, path: &[NodeId]) -> bool {
     match path {
         [] => true,
@@ -10,6 +11,7 @@ pub fn valid_path<G: Graph>(graph: &G, path: &[NodeId]) -> bool {
 }
 
 #[must_use]
+/// Complexity: O(L) edge lookups, where L is the number of edges.
 pub fn valid_edge_path<G: Graph>(graph: &G, path: &[(NodeId, NodeId)]) -> bool {
     path.iter().all(|&(from, to)| graph.contains_edge(from, to))
         && path.windows(2).all(|w| w[0].1 == w[1].0)
@@ -19,6 +21,7 @@ pub fn valid_edge_path<G: Graph>(graph: &G, path: &[(NodeId, NodeId)]) -> bool {
 ///     - one entry per node
 ///     - last[v] = Some(u) -> graph has (u, v) edge
 ///     - no cycle from last
+/// Complexity: O(V^2) predecessor steps plus V edge lookups.
 #[must_use]
 pub fn valid_last_path<G: Graph>(graph: &G, last: &[Option<NodeId>]) -> bool {
     if last.len() != graph.num_nodes() {
@@ -34,6 +37,7 @@ pub fn valid_last_path<G: Graph>(graph: &G, last: &[Option<NodeId>]) -> bool {
 }
 
 #[must_use]
+/// Complexity: O(L) time and O(L) space, where L is the reconstructed path length.
 pub fn reconstruct_path(last: &[Option<NodeId>], end: NodeId) -> Option<Vec<NodeId>> {
     let mut path = Vec::new();
     let mut cur = Some(end);

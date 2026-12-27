@@ -8,6 +8,8 @@ use crate::{
 /// Finds a shortest sequence of states from `start` to `goal`, both included.
 /// Every move must be reversible, because the state graph is undirected.
 /// Returns `None` if `goal` is unreachable.
+/// Complexity: O(S + T) time and O(S + T) space, where S is the number of
+/// reachable states and T the number of generated transitions.
 #[must_use]
 pub fn solve<S, I>(start: S, goal: &S, moves: impl Fn(&S) -> I) -> Option<Vec<S>>
 where
