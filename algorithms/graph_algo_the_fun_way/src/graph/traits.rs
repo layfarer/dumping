@@ -1,6 +1,4 @@
-use super::Edge;
-
-pub type NodeId = usize;
+use super::{Edge, NodeId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NodeOutOfRange(pub NodeId);
@@ -34,3 +32,5 @@ pub trait Graph {
 }
 
 pub trait Undirected: Graph {}
+
+pub trait Directed: Graph {}

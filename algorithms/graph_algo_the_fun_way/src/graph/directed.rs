@@ -120,3 +120,5 @@ impl<W> Graph for DirectedGraph<W> {
         })
     }
 }
+
+impl<W> super::Directed for DirectedGraph<W> {}

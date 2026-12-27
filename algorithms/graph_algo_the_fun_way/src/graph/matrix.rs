@@ -1,7 +1,4 @@
-use super::{Edge, Graph, NodeId, NodeOutOfRange};
-
-/// Sentinel meaning "no edge".
-pub const INF: f32 = f32::INFINITY;
+use super::{Edge, Graph, INF, NodeId, NodeOutOfRange};
 
 pub type DirectedMatrixGraph = MatrixGraph<true>;
 pub type UndirectedMatrixGraph = MatrixGraph<false>;
@@ -9,7 +6,7 @@ pub type UndirectedMatrixGraph = MatrixGraph<false>;
 #[derive(Debug, Clone)]
 pub struct MatrixGraph<const DIRECTED: bool> {
     labels: Vec<Option<i32>>, // one entry per node
-    weights: Vec<f32>,        // row-major, `INF` means no edge
+    weights: Vec<f64>,        // row-major, `INF` means no edge
 }
 
 impl<const DIRECTED: bool> MatrixGraph<DIRECTED> {
@@ -30,7 +27,7 @@ impl<const DIRECTED: bool> MatrixGraph<DIRECTED> {
     }
 
     /// Row of `node`, or an empty slice if it is out of range.
-    fn row(&self, node: NodeId) -> &[f32] {
+    fn row(&self, node: NodeId) -> &[f64] {
         let n = self.labels.len();
         if node < n {
             &self.weights[node * n..][..n]
@@ -51,7 +48,7 @@ impl<const DIRECTED: bool> MatrixGraph<DIRECTED> {
 }
 
 impl<const DIRECTED: bool> Graph for MatrixGraph<DIRECTED> {
-    type Weight = f32;
+    type Weight = f64;
 
     fn num_nodes(&self) -> usize {
         self.labels.len()
@@ -78,8 +75,8 @@ impl<const DIRECTED: bool> Graph for MatrixGraph<DIRECTED> {
         &mut self,
         from: NodeId,
         to: NodeId,
-        weight: f32,
-    ) -> Result<Option<f32>, NodeOutOfRange> {
+        weight: f64,
+    ) -> Result<Option<f64>, NodeOutOfRange> {
         assert!(weight < INF, "weight must be less than INF and not NaN");
 
         let forward = self.index(from, to)?;
@@ -92,7 +89,7 @@ impl<const DIRECTED: bool> Graph for MatrixGraph<DIRECTED> {
         Ok((old != INF).then_some(old))
     }
 
-    fn remove_edge(&mut self, from: NodeId, to: NodeId) -> Option<f32> {
+    fn remove_edge(&mut self, from: NodeId, to: NodeId) -> Option<f64> {
         let forward = self.index(from, to).ok()?;
         let old = std::mem::replace(&mut self.weights[forward], INF);
 
@@ -103,19 +100,19 @@ impl<const DIRECTED: bool> Graph for MatrixGraph<DIRECTED> {
         (old != INF).then_some(old)
     }
 
-    fn weight(&self, from: NodeId, to: NodeId) -> Option<&f32> {
+    fn weight(&self, from: NodeId, to: NodeId) -> Option<&f64> {
         let idx = self.index(from, to).ok()?;
         Some(&self.weights[idx]).filter(|&&w| w != INF)
     }
 
-    fn neighbors(&self, node: NodeId) -> impl Iterator<Item = (NodeId, &f32)> {
+    fn neighbors(&self, node: NodeId) -> impl Iterator<Item = (NodeId, &f64)> {
         self.row(node)
             .iter()
             .enumerate()
             .filter(|&(_, &w)| w != INF)
     }
 
-    fn edges(&self) -> impl Iterator<Item = Edge<&f32>> {
+    fn edges(&self) -> impl Iterator<Item = Edge<&f64>> {
         (0..self.labels.len()).flat_map(move |from| {
             self.neighbors(from)
                 // Undirected: keep only the upper triangle and the diagonal
@@ -126,3 +123,5 @@ impl<const DIRECTED: bool> Graph for MatrixGraph<DIRECTED> {
 }
 
 impl super::Undirected for UndirectedMatrixGraph {}
+
+impl super::Directed for DirectedMatrixGraph {}
