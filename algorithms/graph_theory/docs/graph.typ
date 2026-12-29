@@ -2230,12 +2230,3 @@ def solve(start, goal):
   ($V <= 10^4$, [$O(V E)$ như Bellman-Ford (nếu $E$ nhỏ)]),
   ($V, E <= 10^6$, [$O((V + E) log V)$: DFS, BFS, Dijkstra, MST, SCC]),
 )
-
-= References
-
-- Cormen, Leiserson, Rivest, Stein. _Introduction to Algorithms._
-- Tarjan. _Depth-First Search and Linear Graph Algorithms_, 1972.
-- Dijkstra. _A Note on Two Problems in Connexion with Graphs_, 1959.
-- Hart, Nilsson, Raphael. _A Formal Basis for the Heuristic Determination of Minimum Cost Paths_, 1968.
-- Dinic. _Algorithm for Solution of a Problem of Maximum Flow in a Network with Power Estimation_, 1970.
-- Aspvall, Plass, Tarjan. _A Linear-Time Algorithm for Testing the Truth of Certain Quantified Boolean Formulas_, 1979.
