@@ -1,6 +1,7 @@
 Everything I learned is dumped here.
 
 ## Topics
+- `algorithms`
 - `rust_core`
 - `systems_and_compilers`
 - `os_and_low_level`
