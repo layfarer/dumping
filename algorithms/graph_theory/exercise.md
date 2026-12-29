@@ -1,6 +1,6 @@
 # Graph Exercises
 
-Ký hiệu: **CSES** là CSES Problem Set, **LC** là LeetCode, **CF** là Codeforces, **DM** là DMOJ. Trong mỗi mục, bài xếp gần đúng từ dễ đến khó.
+**CSES: CSES Problem Set, LC: LeetCode, CF: Codeforces, DM: DMOJ.**
 
 ## 1. Representation, DFS, BFS, components
 
