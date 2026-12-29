@@ -1,0 +1,46 @@
+# input assumption:
+arg1: string, 6 chars
+(gdb) x/s 0x40245e
+0x40245e:	"flyers"
+(gdb) x/16cb 0x4024b0
+0x4024b0 <array.3449>:	109 'm'	97 'a'	100 'd'	117 'u'	105 'i'	101 'e'	114 'r'	115 's'
+0x4024b8 <array.3449+8>:	110 'n'	102 'f'	111 'o'	116 't'	118 'v'	98 'b'	121 'y'	108 'l'
+
+# phase 5
++5: rbx = rdi
++8: rax = *(fs_base + 0x28) (stack canary)
+
++17: *(rsp + 0x18) = rax (save canary that is just read (in rax) to stack 0x18(%rsp))
+    (gdb) x/gx $rsp+0x18
+    0x7fffffffe258:	0xad6035c606bab200
+
++22: set eax to 0
++24: call string_length
++29/+32: input string len == 6 -> jump +112 else explore_bomb()
+
++41: ecx = zero_extend(*(rbx + rax * 1))
++45: *(rsp) = cl (8 lowest bit of rcx)
++48: rdx = *(rsp)
++52: edx &= 0x0f (00001111) (keep lowest 4 bits, clear the rest)
+
++66: rax += 1 (increase index)
++70/74: if index != 6 (if not the last char, continue the loop)
++76: add null '\0' to end of string
+
++81: esi = "flyers"
+
+
++112: eax = 0 (initialize loop index to 0)
++117: jmp +41
+
+
+# string_length
++0: compare last lower byte: $0x0 (immediate) va (rdi) (value of arg 1)
++3: je: (AT&T syntax) neu len(arg1) == 0 -> +23
++5: rdx = arg1
++8: rdx += 1;
++12: keep 4 low bytes, rdx -> return reg eax
++14: eax -= edx -> arg1 += 1 -= arg1 -> (count increasing)
++16: cmpb 0x0, (rdx) -> 0 < 1 -> ZF = 0
++19: jne (true) -> +8
++23: return 0;
