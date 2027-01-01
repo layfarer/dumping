@@ -231,7 +231,11 @@ impl Heap {
         }
 
         let next = bp + old;
-        let next_free = if self.is_alloc(next) { 0 } else { self.size(next) };
+        let next_free = if self.is_alloc(next) {
+            0
+        } else {
+            self.size(next)
+        };
         let forward = old + next_free;
 
         // 1. Absorb the next free block.
@@ -282,7 +286,7 @@ impl Heap {
         let mut free_blocks = 0usize;
         loop {
             let size = self.size(bp);
-            if bp % DSIZE != 0 {
+            if !bp.is_multiple_of(DSIZE) {
                 return Err("misaligned payload");
             }
             if (self.prev_flag(bp) != 0) != prev_alloc && bp != PROLOGUE {
