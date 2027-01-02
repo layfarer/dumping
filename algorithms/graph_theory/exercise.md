@@ -4,80 +4,80 @@
 
 ## 1. Representation, DFS, BFS, components
 
-- [ ] [CSES 1192. Counting Rooms](https://cses.fi/problemset/task/1192)
-- [ ] [CSES 1193. Labyrinth](https://cses.fi/problemset/task/1193)
-- [ ] [CSES 1666. Building Roads](https://cses.fi/problemset/task/1666)
-- [ ] [CSES 1667. Message Route](https://cses.fi/problemset/task/1667)
-- [ ] [CSES 1669. Round Trip](https://cses.fi/problemset/task/1669)
-- [ ] [CSES 1194. Monsters](https://cses.fi/problemset/task/1194)
-- [ ] [LC 133. Clone Graph](https://leetcode.com/problems/clone-graph/)
-- [ ] [LC 200. Number of Islands](https://leetcode.com/problems/number-of-islands/)
-- [ ] [LC 547. Number of Provinces](https://leetcode.com/problems/number-of-provinces/)
-- [ ] [LC 785. Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/)
-- [ ] [LC 994. Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) (multi-source BFS)
-- [ ] [LC 1091. Shortest Path in Binary Matrix](https://leetcode.com/problems/shortest-path-in-binary-matrix/)
+- [x] [CSES 1192. Counting Rooms](https://cses.fi/problemset/task/1192)
+- [x] [CSES 1193. Labyrinth](https://cses.fi/problemset/task/1193)
+- [x] [CSES 1666. Building Roads](https://cses.fi/problemset/task/1666)
+- [x] [CSES 1667. Message Route](https://cses.fi/problemset/task/1667)
+- [x] [CSES 1669. Round Trip](https://cses.fi/problemset/task/1669)
+- [x] [CSES 1194. Monsters](https://cses.fi/problemset/task/1194)
+- [x] [LC 133. Clone Graph](https://leetcode.com/problems/clone-graph/)
+- [x] [LC 200. Number of Islands](https://leetcode.com/problems/number-of-islands/)
+- [x] [LC 547. Number of Provinces](https://leetcode.com/problems/number-of-provinces/)
+- [x] [LC 785. Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/)
+- [x] [LC 994. Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) (multi-source BFS)
+- [x] [LC 1091. Shortest Path in Binary Matrix](https://leetcode.com/problems/shortest-path-in-binary-matrix/)
 - [ ] [CF 580C. Kefa and Park](https://codeforces.com/problemset/problem/580/C)
-- [ ] [DM CCC '18 J5. Choose your own path](https://dmoj.ca/problem/ccc18j5)
-- [ ] [DM CCC '18 S3. RoboThieves](https://dmoj.ca/problem/ccc18s3)
+- [x] [DM CCC '18 J5. Choose your own path](https://dmoj.ca/problem/ccc18j5)
+- [x] [DM CCC '18 S3. RoboThieves](https://dmoj.ca/problem/ccc18s3)
 
 ## 2. State-space search (puzzle)
 
-- [ ] [LC 752. Open the Lock](https://leetcode.com/problems/open-the-lock/)
-- [ ] [LC 127. Word Ladder](https://leetcode.com/problems/word-ladder/)
-- [ ] [LC 773. Sliding Puzzle](https://leetcode.com/problems/sliding-puzzle/)
+- [x] [LC 752. Open the Lock](https://leetcode.com/problems/open-the-lock/)
+- [x] [LC 127. Word Ladder](https://leetcode.com/problems/word-ladder/)
+- [x] [LC 773. Sliding Puzzle](https://leetcode.com/problems/sliding-puzzle/)
 - [ ] [CF 520B. Two Buttons](https://codeforces.com/problemset/problem/520/B)
-- [ ] [DM CCC '99 S4. A Knightly Pursuit](https://dmoj.ca/problem/ccc99s4)
-- [ ] [DM CCC '11 S5. Switch](https://dmoj.ca/problem/ccc11s5)
+- [x] [DM CCC '99 S4. A Knightly Pursuit](https://dmoj.ca/problem/ccc99s4)
+- [x] [DM CCC '11 S5. Switch](https://dmoj.ca/problem/ccc11s5)
 
 ## 3. Dijkstra và heuristic search
 
-- [ ] [CSES 1671. Shortest Routes I](https://cses.fi/problemset/task/1671)
-- [ ] [CSES 1195. Flight Discount](https://cses.fi/problemset/task/1195)
-- [ ] [CSES 1196. Flight Routes](https://cses.fi/problemset/task/1196)
-- [ ] [CSES 1202. Investigation](https://cses.fi/problemset/task/1202)
-- [ ] [LC 743. Network Delay Time](https://leetcode.com/problems/network-delay-time/)
-- [ ] [LC 1514. Path with Maximum Probability](https://leetcode.com/problems/path-with-maximum-probability/)
-- [ ] [LC 1631. Path With Minimum Effort](https://leetcode.com/problems/path-with-minimum-effort/)
-- [ ] [LC 1976. Number of Ways to Arrive at Destination](https://leetcode.com/problems/number-of-ways-to-arrive-at-destination/)
+- [x] [CSES 1671. Shortest Routes I](https://cses.fi/problemset/task/1671)
+- [x] [CSES 1195. Flight Discount](https://cses.fi/problemset/task/1195)
+- [x] [CSES 1196. Flight Routes](https://cses.fi/problemset/task/1196)
+- [x] [CSES 1202. Investigation](https://cses.fi/problemset/task/1202)
+- [x] [LC 743. Network Delay Time](https://leetcode.com/problems/network-delay-time/)
+- [x] [LC 1514. Path with Maximum Probability](https://leetcode.com/problems/path-with-maximum-probability/)
+- [x] [LC 1631. Path With Minimum Effort](https://leetcode.com/problems/path-with-minimum-effort/)
+- [x] [LC 1976. Number of Ways to Arrive at Destination](https://leetcode.com/problems/number-of-ways-to-arrive-at-destination/)
 - [ ] [CF 20C. Dijkstra?](https://codeforces.com/problemset/problem/20/C)
-- [ ] [CF 449B. Jzzhu and Cities](https://codeforces.com/problemset/problem/449/B)
-- [ ] [DM CCC '09 S4. Shop and Ship](https://dmoj.ca/problem/ccc09s4)
-- [ ] [DM CCC '15 S4. Convex Hull](https://dmoj.ca/problem/ccc15s4)
+- [x] [CF 449B. Jzzhu and Cities](https://codeforces.com/problemset/problem/449/B)
+- [x] [DM CCC '09 S4. Shop and Ship](https://dmoj.ca/problem/ccc09s4)
+- [x] [DM CCC '15 S4. Convex Hull](https://dmoj.ca/problem/ccc15s4)
 
 ## 4. Bellman-Ford, Floyd-Warshall, diameter
 
-- [ ] [CSES 1672. Shortest Routes II](https://cses.fi/problemset/task/1672)
-- [ ] [CSES 1673. High Score](https://cses.fi/problemset/task/1673)
-- [ ] [CSES 1197. Cycle Finding](https://cses.fi/problemset/task/1197)
-- [ ] [CSES 1131. Tree Diameter](https://cses.fi/problemset/task/1131)
-- [ ] [LC 787. Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) (Bellman-Ford giới hạn số vòng)
-- [ ] [LC 1334. Find the City With the Smallest Number of Neighbors](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/)
-- [ ] [LC 1462. Course Schedule IV](https://leetcode.com/problems/course-schedule-iv/) (transitive closure)
-- [ ] [LC 399. Evaluate Division](https://leetcode.com/problems/evaluate-division/)
+- [x] [CSES 1672. Shortest Routes II](https://cses.fi/problemset/task/1672)
+- [x] [CSES 1673. High Score](https://cses.fi/problemset/task/1673)
+- [x] [CSES 1197. Cycle Finding](https://cses.fi/problemset/task/1197)
+- [x] [CSES 1131. Tree Diameter](https://cses.fi/problemset/task/1131)
+- [x] [LC 787. Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) (Bellman-Ford giới hạn số vòng)
+- [x] [LC 1334. Find the City With the Smallest Number of Neighbors](https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/)
+- [x] [LC 1462. Course Schedule IV](https://leetcode.com/problems/course-schedule-iv/) (transitive closure)
+- [x] [LC 399. Evaluate Division](https://leetcode.com/problems/evaluate-division/)
 - [ ] [CF 295B. Greg and Graph](https://codeforces.com/problemset/problem/295/B)
 - [ ] [DM CCC '16 S3. Phonomenal Reviews](https://dmoj.ca/problem/ccc16s3) (tree diameter)
 
 ## 5. Topological sort
 
-- [ ] [CSES 1679. Course Schedule](https://cses.fi/problemset/task/1679)
-- [ ] [CSES 1680. Longest Flight Route](https://cses.fi/problemset/task/1680)
-- [ ] [CSES 1681. Game Routes](https://cses.fi/problemset/task/1681)
-- [ ] [LC 207. Course Schedule](https://leetcode.com/problems/course-schedule/)
-- [ ] [LC 210. Course Schedule II](https://leetcode.com/problems/course-schedule-ii/)
-- [ ] [LC 310. Minimum Height Trees](https://leetcode.com/problems/minimum-height-trees/)
-- [ ] [LC 2115. Find All Possible Recipes](https://leetcode.com/problems/find-all-possible-recipes-from-given-supplies/)
+- [x] [CSES 1679. Course Schedule](https://cses.fi/problemset/task/1679)
+- [x] [CSES 1680. Longest Flight Route](https://cses.fi/problemset/task/1680)
+- [x] [CSES 1681. Game Routes](https://cses.fi/problemset/task/1681)
+- [x] [LC 207. Course Schedule](https://leetcode.com/problems/course-schedule/)
+- [x] [LC 210. Course Schedule II](https://leetcode.com/problems/course-schedule-ii/)
+- [x] [LC 310. Minimum Height Trees](https://leetcode.com/problems/minimum-height-trees/)
+- [x] [LC 2115. Find All Possible Recipes](https://leetcode.com/problems/find-all-possible-recipes-from-given-supplies/)
 - [ ] [CF 510C. Fox And Names](https://codeforces.com/problemset/problem/510/C)
 - [ ] [DM CCC '06 J4. It's tough being a teen!](https://dmoj.ca/problem/ccc06j4)
 - [ ] [DM CCC '07 S4. Waterpark](https://dmoj.ca/problem/ccc07s4) (đếm path trên DAG)
 
 ## 6. MST và Union-Find
 
-- [ ] [CSES 1675. Road Reparation](https://cses.fi/problemset/task/1675)
-- [ ] [CSES 1676. Road Construction](https://cses.fi/problemset/task/1676)
-- [ ] [LC 684. Redundant Connection](https://leetcode.com/problems/redundant-connection/)
-- [ ] [LC 721. Accounts Merge](https://leetcode.com/problems/accounts-merge/)
-- [ ] [LC 1584. Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/)
-- [ ] [LC 1489. Critical and Pseudo-Critical Edges in MST](https://leetcode.com/problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree/)
+- [x] [CSES 1675. Road Reparation](https://cses.fi/problemset/task/1675)
+- [x] [CSES 1676. Road Construction](https://cses.fi/problemset/task/1676)
+- [x] [LC 684. Redundant Connection](https://leetcode.com/problems/redundant-connection/)
+- [x] [LC 721. Accounts Merge](https://leetcode.com/problems/accounts-merge/)
+- [x] [LC 1584. Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/)
+- [x] [LC 1489. Critical and Pseudo-Critical Edges in MST](https://leetcode.com/problems/find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree/)
 - [ ] [CF 25D. Roads not only in Berland](https://codeforces.com/problemset/problem/25/D)
 - [ ] [CF 1245D. Shichikuji and Power Grid](https://codeforces.com/problemset/problem/1245/D)
 - [ ] [CF 160D. Edges in MST](https://codeforces.com/problemset/problem/160/D)
@@ -87,23 +87,23 @@
 
 ## 7. Bridge và articulation point
 
-- [ ] [CSES 2076. Necessary Roads](https://cses.fi/problemset/task/2076)
-- [ ] [CSES 2077. Necessary Cities](https://cses.fi/problemset/task/2077)
-- [ ] [LC 1192. Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/)
-- [ ] [LC 1568. Minimum Number of Days to Disconnect Island](https://leetcode.com/problems/minimum-number-of-days-to-disconnect-island/)
+- [x] [CSES 2076. Necessary Roads](https://cses.fi/problemset/task/2076)
+- [x] [CSES 2077. Necessary Cities](https://cses.fi/problemset/task/2077)
+- [x] [LC 1192. Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/)
+- [x] [LC 1568. Minimum Number of Days to Disconnect Island](https://leetcode.com/problems/minimum-number-of-days-to-disconnect-island/)
 - [ ] [CF 118E. Bertown roads](https://codeforces.com/problemset/problem/118/E)
 - [ ] [CF 193A. Cutting Figure](https://codeforces.com/problemset/problem/193/A)
 - [ ] [CF 1000E. We Need More Bosses](https://codeforces.com/problemset/problem/1000/E)
 
 ## 8. SCC và 2-SAT
 
-- [ ] [CSES 1682. Flight Routes Check](https://cses.fi/problemset/task/1682)
-- [ ] [CSES 1683. Planets and Kingdoms](https://cses.fi/problemset/task/1683)
-- [ ] [CSES 1686. Coin Collector](https://cses.fi/problemset/task/1686)
-- [ ] [CSES 1684. Giant Pizza](https://cses.fi/problemset/task/1684)
-- [ ] [LC 802. Find Eventual Safe States](https://leetcode.com/problems/find-eventual-safe-states/)
-- [ ] [LC 2360. Longest Cycle in a Graph](https://leetcode.com/problems/longest-cycle-in-a-graph/)
-- [ ] [LC 2127. Maximum Employees to Be Invited to a Meeting](https://leetcode.com/problems/maximum-employees-to-be-invited-to-a-meeting/)
+- [x] [CSES 1682. Flight Routes Check](https://cses.fi/problemset/task/1682)
+- [x] [CSES 1683. Planets and Kingdoms](https://cses.fi/problemset/task/1683)
+- [x] [CSES 1686. Coin Collector](https://cses.fi/problemset/task/1686)
+- [x] [CSES 1684. Giant Pizza](https://cses.fi/problemset/task/1684)
+- [x] [LC 802. Find Eventual Safe States](https://leetcode.com/problems/find-eventual-safe-states/)
+- [x] [LC 2360. Longest Cycle in a Graph](https://leetcode.com/problems/longest-cycle-in-a-graph/)
+- [x] [LC 2127. Maximum Employees to Be Invited to a Meeting](https://leetcode.com/problems/maximum-employees-to-be-invited-to-a-meeting/)
 - [ ] [CF 427C. Checkposts](https://codeforces.com/problemset/problem/427/C)
 - [ ] [CF 475B. Strongly Connected City](https://codeforces.com/problemset/problem/475/B)
 - [ ] [CF 999E. Reachability from the Capital](https://codeforces.com/problemset/problem/999/E)
@@ -122,9 +122,9 @@
 
 ## 10. Max flow và min cut
 
-- [ ] [CSES 1694. Download Speed](https://cses.fi/problemset/task/1694)
-- [ ] [CSES 1695. Police Chase](https://cses.fi/problemset/task/1695)
-- [ ] [CSES 1711. Distinct Routes](https://cses.fi/problemset/task/1711)
+- [x] [CSES 1694. Download Speed](https://cses.fi/problemset/task/1694)
+- [x] [CSES 1695. Police Chase](https://cses.fi/problemset/task/1695)
+- [x] [CSES 1711. Distinct Routes](https://cses.fi/problemset/task/1711)
 - [ ] [LC 1349. Maximum Students Taking Exam](https://leetcode.com/problems/maximum-students-taking-exam/) (bipartite matching)
 - [ ] [CF 546E. Soldier and Traveling](https://codeforces.com/problemset/problem/546/E) (multi-source, multi-sink)
 - [ ] [CF 498C. Array and Operations](https://codeforces.com/problemset/problem/498/C) (bipartite matching)
@@ -133,9 +133,9 @@
 
 ## 11. Bipartite graph và matching
 
-- [ ] [CSES 1668. Building Teams](https://cses.fi/problemset/task/1668)
-- [ ] [CSES 1696. School Dance](https://cses.fi/problemset/task/1696)
-- [ ] [LC 886. Possible Bipartition](https://leetcode.com/problems/possible-bipartition/) (tô 2 màu)
+- [x] [CSES 1668. Building Teams](https://cses.fi/problemset/task/1668)
+- [x] [CSES 1696. School Dance](https://cses.fi/problemset/task/1696)
+- [x] [LC 886. Possible Bipartition](https://leetcode.com/problems/possible-bipartition/) (tô 2 màu)
 - [ ] [LC 1879. Minimum XOR Sum of Two Arrays](https://leetcode.com/problems/minimum-xor-sum-of-two-arrays/) (weighted matching)
 - [ ] [LC 1947. Maximum Compatibility Score Sum](https://leetcode.com/problems/maximum-compatibility-score-sum/) (weighted matching)
 - [ ] [CF 862B. Mahmoud and Ehab and the bipartiteness](https://codeforces.com/problemset/problem/862/B)
@@ -157,10 +157,10 @@
 
 ## 14. Hamiltonian path và cycle
 
-- [ ] [CSES 1690. Hamiltonian Flights](https://cses.fi/problemset/task/1690)
-- [ ] [CSES 1689. Knight's Tour](https://cses.fi/problemset/task/1689)
-- [ ] [LC 847. Shortest Path Visiting All Nodes](https://leetcode.com/problems/shortest-path-visiting-all-nodes/)
-- [ ] [LC 980. Unique Paths III](https://leetcode.com/problems/unique-paths-iii/)
+- [x] [CSES 1690. Hamiltonian Flights](https://cses.fi/problemset/task/1690)
+- [x] [CSES 1689. Knight's Tour](https://cses.fi/problemset/task/1689)
+- [x] [LC 847. Shortest Path Visiting All Nodes](https://leetcode.com/problems/shortest-path-visiting-all-nodes/)
+- [x] [LC 980. Unique Paths III](https://leetcode.com/problems/unique-paths-iii/)
 
 ## 15. Traveling Salesperson Problem
 
@@ -169,20 +169,18 @@
 
 ## 16. Eulerian path và cycle
 
-- [ ] [CSES 1691. Mail Delivery](https://cses.fi/problemset/task/1691)
-- [ ] [CSES 1693. Teleporters Path](https://cses.fi/problemset/task/1693)
-- [ ] [CSES 1692. De Bruijn Sequence](https://cses.fi/problemset/task/1692)
-- [ ] [LC 332. Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/)
-- [ ] [LC 753. Cracking the Safe](https://leetcode.com/problems/cracking-the-safe/)
-- [ ] [LC 2097. Valid Arrangement of Pairs](https://leetcode.com/problems/valid-arrangement-of-pairs/)
+- [x] [CSES 1691. Mail Delivery](https://cses.fi/problemset/task/1691)
+- [x] [CSES 1693. Teleporters Path](https://cses.fi/problemset/task/1693)
+- [x] [CSES 1692. De Bruijn Sequence](https://cses.fi/problemset/task/1692)
+- [x] [LC 332. Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/)
+- [x] [LC 753. Cracking the Safe](https://leetcode.com/problems/cracking-the-safe/)
+- [x] [LC 2097. Valid Arrangement of Pairs](https://leetcode.com/problems/valid-arrangement-of-pairs/)
 
 ## 17. Black-White-Gray (3-coloring)
 
-- [ ] [LC 785. Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/) (khởi động với 2 màu)
+- [x] [LC 785. Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite/) (khởi động với 2 màu)
 - [ ] [LC 1042. Flower Planting With No Adjacent](https://leetcode.com/problems/flower-planting-with-no-adjacent/) (degree ≤ 3, 4 màu nên greedy đủ)
 - [ ] [LC 1411. Number of Ways to Paint N × 3 Grid](https://leetcode.com/problems/number-of-ways-to-paint-n-3-grid/) (đếm 3-coloring)
 - [ ] [LC 1931. Painting a Grid With Three Different Colors](https://leetcode.com/problems/painting-a-grid-with-three-different-colors/) (bitmask DP)
 - [ ] [CF 1093D. Beautiful Graph](https://codeforces.com/problemset/problem/1093/D) (gán 1, 2, 3 quy về 2 màu chẵn lẻ)
-- [ ] Tự luyện: wheel graph với vòng ngoài lẻ có 3-color được không? Vì sao?
-- [ ] Tự luyện: nếu mỗi node bị cấm sẵn một màu, giải bằng 2-SAT trong thời gian polynomial
 
